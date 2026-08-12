@@ -39,6 +39,8 @@ These are deliberate. A pull request that breaks one needs to argue the case fir
 
 **No dependencies.** Standard library only, in both the Go and the browser. `go.sum` should stay absent. The whole value proposition is that a downloaded binary works and there is nothing to audit.
 
+**`main` stays thin.** It parses flags and dispatches. Logic lives in `internal/radar` (the document and its rules) and `internal/web` (HTTP). If a command function grows a decision worth testing, that decision belongs in a package.
+
 **No build step for the viewer.** `web/index.html` is hand-written and self-contained: no bundler, no framework, no CDN, no external fonts. It must open and work as a plain file served over HTTP.
 
 **Nothing about a radar is hard-coded.** Ring names, quadrant names, their counts, and their colours all come from the data. If you find yourself writing `if ring === "Adopt"` in the viewer, that is the bug. The one exception is the strict promotion rule, which by definition is about the innermost ring.

@@ -164,6 +164,17 @@ This tool is the executable part of a weekly essay series on software architectu
 | [Nobody Owns the Sum](https://bfrackowiak.pl/blog/nobody-owns-the-sum/) | Why a blip names an owner and an exit condition, or it drifts unowned like the sample's context-fabric entry. |
 | [Adoption Is the Deliverable](https://bfrackowiak.pl/blog/adoption-is-the-deliverable/) | Why the innermost ring is an instruction with a verb rather than a compliment. |
 
+## Project layout
+
+```
+main.go              CLI dispatch and flag parsing only
+internal/radar/      the document, parsing, and the validation rules
+internal/web/        HTTP handlers for the viewer and data
+web/index.html       the viewer: one file, no framework, no build step
+data/radar.json      the radar
+schema/              JSON Schema for editor completion
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

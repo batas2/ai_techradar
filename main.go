@@ -1,54 +1,52 @@
 // Command techradar serves and validates a Tech Radar defined by a single
 // JSON file.
 //
-// The radar is data, not code: data/radar.json is the whole radar, web/index.html
-// renders whatever it finds there, and this binary is the glue that serves the
-// two together and tells you when the data is wrong.
+// The radar is data, not code: data/radar.json is the whole radar, this binary
+// renders it and tells you when it is wrong.
 //
-//	techradar serve                 # open http://localhost:8080
-//	techradar validate --strict     # enforce the evidence rules
-//	techradar init my-radar         # scaffold a new radar
+//	techradar serve              # open http://localhost:8080
+//	techradar validate -strict   # enforce the evidence rules
 package main
 
 import (
 	"embed"
-	"errors"
 	"flag"
 	"fmt"
-	"io"
-	"io/fs"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/bfrackowiak/techradar/internal/radar"
+	"github.com/bfrackowiak/techradar/internal/web"
 )
 
-// The viewer and the sample radar are compiled into the binary, so a single
-// downloaded file is a working radar with nothing else to install.
+// The viewer and a sample radar are compiled in, so a single downloaded file
+// is a working radar with nothing else to install.
 //
 //go:embed web/index.html data/radar.json
 var embedded embed.FS
 
+// version is overridden at release time via -ldflags.
+var version = "dev"
+
 const usage = `techradar — serve and validate a Tech Radar
 
 Usage:
-  techradar serve     [-port N] [-dir PATH] [-open=false]
-  techradar validate  [-strict] [PATH]
-  techradar init      [DIR]
+  techradar serve     [-port N] [-dir PATH] [-host H]
+  techradar validate  [-strict] [-quiet] [PATH]
+  techradar init      [-force] [DIR]
   techradar version
 
 Commands:
-  serve      Serve the viewer over HTTP. Reads ./web and ./data when they
-             exist, otherwise falls back to the copies built into the binary.
-  validate   Check a radar file. Exits non-zero if it has problems.
+  serve      Serve the viewer over HTTP. Reads ./web and ./data when they exist,
+             otherwise falls back to the copies built into the binary.
+  validate   Check one radar file. Non-zero exit if it has problems.
              -strict also enforces the evidence rules (see docs/METHOD.md).
-  init       Write a starter radar.json and viewer into DIR (default ".").
-  version    Print the build version.
+  init       Write a starter radar and viewer into DIR.
 `
-
-var version = "dev" // overridden at release time via -ldflags
 
 func main() {
 	if len(os.Args) < 2 {
@@ -90,25 +88,20 @@ func cmdServe(args []string) error {
 		return err
 	}
 
-	src, origin, err := resolveSource(*dir)
+	src, origin, err := web.Source(*dir, embedded)
 	if err != nil {
 		return err
 	}
 
-	// Validate up front: a radar that fails to parse should say so in the
-	// terminal, not as a red banner the author only notices in the browser.
-	radarStatus := "ok"
-	if f, err := src.Open("data/radar.json"); err == nil {
-		defer f.Close()
-		if rad, err := Parse(f); err != nil {
-			radarStatus = "INVALID JSON — " + err.Error()
-		} else if probs := rad.Validate(false); len(probs) > 0 {
-			radarStatus = fmt.Sprintf("%d validation problem(s) — run: techradar validate", len(probs))
-		} else {
-			radarStatus = fmt.Sprintf("%d blips, edition %d, %s", len(rad.Blips), rad.Edition, rad.Date)
-		}
+	// Report the data's health in the terminal rather than leaving the author
+	// to discover a red banner in the browser.
+	status := "ok"
+	if rad, err := web.Load(src); err != nil {
+		status = err.Error()
+	} else if probs := rad.Validate(false); len(probs) > 0 {
+		status = fmt.Sprintf("%d problem(s) — run: techradar validate", len(probs))
 	} else {
-		radarStatus = "data/radar.json not found"
+		status = fmt.Sprintf("%d blips, edition %d, %s", len(rad.Blips), rad.Edition, rad.Date)
 	}
 
 	addr := net.JoinHostPort(*host, fmt.Sprint(*port))
@@ -118,97 +111,18 @@ func cmdServe(args []string) error {
 	}
 
 	srv := &http.Server{
-		Handler:           handler(src),
+		Handler:           web.Handler(src),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
 	fmt.Printf("\n  Tech Radar\n")
 	fmt.Printf("  viewer   http://%s/\n", addr)
-	fmt.Printf("  data     http://%s/data/radar.json\n", addr)
+	fmt.Printf("  data     http://%s/%s\n", addr, web.DataPath)
 	fmt.Printf("  serving  %s\n", origin)
-	fmt.Printf("  radar    %s\n", radarStatus)
-	fmt.Printf("\n  Edit data/radar.json and reload the page. Ctrl-C to stop.\n\n")
+	fmt.Printf("  radar    %s\n", status)
+	fmt.Printf("\n  Edit %s and reload the page. Ctrl-C to stop.\n\n", web.DataPath)
 
 	return srv.Serve(ln)
-}
-
-// resolveSource prefers files on disk so the edit-reload loop works, and falls
-// back to the embedded copies so the binary is useful on its own.
-func resolveSource(dir string) (fs.FS, string, error) {
-	abs, err := filepath.Abs(dir)
-	if err != nil {
-		return nil, "", err
-	}
-	onDisk := os.DirFS(abs)
-	if _, err := fs.Stat(onDisk, "web/index.html"); err == nil {
-		return onDisk, abs, nil
-	}
-	if dir != "." {
-		return nil, "", fmt.Errorf("no web/index.html under %s", abs)
-	}
-	return embedded, "built-in copy (no web/index.html in the current directory)", nil
-}
-
-func handler(src fs.FS) http.Handler {
-	files := http.FileServer(http.FS(src))
-	mux := http.NewServeMux()
-
-	// "/" serves the viewer directly. Keeping the viewer at the root means the
-	// fetch path "data/radar.json" is identical here and on a static host, so
-	// the same file works under both without a build step.
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
-			serveFile(w, r, src, "web/index.html", "text/html; charset=utf-8")
-			return
-		}
-		noStore(w)
-		files.ServeHTTP(w, r)
-	})
-
-	// Author-facing conveniences: check the data without leaving the browser.
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		f, err := src.Open("data/radar.json")
-		if err != nil {
-			http.Error(w, "radar.json unreadable", http.StatusInternalServerError)
-			return
-		}
-		defer f.Close()
-		rad, err := Parse(f)
-		if err != nil {
-			http.Error(w, "radar.json does not parse: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-		probs := rad.Validate(false)
-		if len(probs) > 0 {
-			w.WriteHeader(http.StatusInternalServerError)
-			for _, p := range probs {
-				fmt.Fprintln(w, p)
-			}
-			return
-		}
-		fmt.Fprintf(w, "ok: %d blips, edition %d\n", len(rad.Blips), rad.Edition)
-	})
-
-	return mux
-}
-
-func serveFile(w http.ResponseWriter, r *http.Request, src fs.FS, name, contentType string) {
-	f, err := src.Open(name)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer f.Close()
-	w.Header().Set("Content-Type", contentType)
-	noStore(w)
-	if _, err := io.Copy(w, f); err != nil && !errors.Is(err, http.ErrHandlerTimeout) {
-		return
-	}
-}
-
-// The radar is edited while the server runs, so nothing may be cached.
-func noStore(w http.ResponseWriter) {
-	w.Header().Set("Cache-Control", "no-store, must-revalidate")
 }
 
 // ---------------------------------------------------------------- validate
@@ -221,24 +135,13 @@ func cmdValidate(args []string) error {
 		return err
 	}
 
-	path := "data/radar.json"
-	if fs.NArg() > 0 {
-		path = fs.Arg(0)
-	}
-
-	f, err := os.Open(path)
+	path := defaultPath(fs.Arg(0))
+	rad, err := radar.Load(path)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 
-	rad, err := Parse(f)
-	if err != nil {
-		return fmt.Errorf("%s does not parse: %w", path, err)
-	}
-
-	probs := rad.Validate(*strict)
-	if len(probs) > 0 {
+	if probs := rad.Validate(*strict); len(probs) > 0 {
 		for _, p := range probs {
 			fmt.Fprintf(os.Stderr, "  %s\n", p)
 		}
@@ -257,7 +160,7 @@ func cmdValidate(args []string) error {
 	return nil
 }
 
-func counts(cs []Count) string {
+func counts(cs []radar.Count) string {
 	parts := make([]string, len(cs))
 	for i, c := range cs {
 		parts[i] = fmt.Sprintf("%s %d", c.Name, c.N)
@@ -268,18 +171,14 @@ func counts(cs []Count) string {
 // ---------------------------------------------------------------- init
 
 func cmdInit(args []string) error {
-	fset := flag.NewFlagSet("init", flag.ExitOnError)
-	force := fset.Bool("force", false, "overwrite existing files")
-	if err := fset.Parse(args); err != nil {
+	fs := flag.NewFlagSet("init", flag.ExitOnError)
+	force := fs.Bool("force", false, "overwrite existing files")
+	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
-	dir := "."
-	if fset.NArg() > 0 {
-		dir = fset.Arg(0)
-	}
-
-	for _, name := range []string{"web/index.html", "data/radar.json"} {
+	dir := firstOr(fs.Args(), ".")
+	for _, name := range []string{"web/index.html", web.DataPath} {
 		dst := filepath.Join(dir, filepath.FromSlash(name))
 		if _, err := os.Stat(dst); err == nil && !*force {
 			return fmt.Errorf("%s already exists (use -force to overwrite)", dst)
@@ -296,6 +195,22 @@ func cmdInit(args []string) error {
 		}
 		fmt.Println("wrote", dst)
 	}
-	fmt.Println("\nNext: edit data/radar.json, then run `techradar serve`.")
+	fmt.Printf("\nNext: edit %s, then run `techradar serve`.\n", web.DataPath)
 	return nil
+}
+
+// ---------------------------------------------------------------- shared
+
+func defaultPath(arg string) string {
+	if arg != "" {
+		return arg
+	}
+	return web.DataPath
+}
+
+func firstOr(args []string, fallback string) string {
+	if len(args) > 0 {
+		return args[0]
+	}
+	return fallback
 }

@@ -1,4 +1,4 @@
-package main
+package radar
 
 import (
 	"encoding/json"
@@ -14,7 +14,7 @@ import (
 
 func loadSchema(t *testing.T) map[string]any {
 	t.Helper()
-	b, err := os.ReadFile("schema/radar.schema.json")
+	b, err := os.ReadFile(repoFile("schema", "radar.schema.json"))
 	if err != nil {
 		t.Fatalf("read schema: %v", err)
 	}
@@ -113,9 +113,9 @@ func TestSchemaMatchesValidatorVocabularies(t *testing.T) {
 		node any
 		want []string
 	}{
-		{"kind", defs["evidence"], validKinds},
-		{"confidence", defs["blip"], validConfidence},
-		{"movement", defs["blip"], validMovement},
+		{"kind", defs["evidence"], Kinds},
+		{"confidence", defs["blip"], Confidences},
+		{"movement", defs["blip"], Movements},
 	}
 	for _, tc := range cases {
 		got := enumAt(tc.node, tc.prop)
