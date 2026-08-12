@@ -41,6 +41,31 @@ jobs:
       - name: Validate the sample radar
         run: ./techradar validate -strict data/radar.json
 
+  # A pull request that moves a blip must say so honestly. This is the check
+  # that makes the movement field trustworthy: it compares the branch against
+  # the base and fails when the radar contradicts what it claims about itself.
+  radar-consistency:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Fetch the base branch
+        run: git fetch --no-tags origin "${{ github.base_ref }}"
+
+      - name: Check the radar against its own claims
+        run: go run . diff -git "origin/${{ github.base_ref }}" -fail-on-problems data/radar.json
+
+      - name: Changelog for this edition
+        if: always()
+        run: go run . diff -git "origin/${{ github.base_ref }}" -format markdown data/radar.json >> "$GITHUB_STEP_SUMMARY"
+
   cross-compile:
     runs-on: ubuntu-latest
     strategy:

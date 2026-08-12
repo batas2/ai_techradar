@@ -11,7 +11,8 @@ An interactive Tech Radar you can host anywhere, driven by one JSON file, with a
 Most radar tools help you draw a picture. The picture is the easy part. The hard part is stopping the radar from becoming a list of opinions — and that is a discipline problem, not a rendering problem. So this tool ships with the discipline built in:
 
 - Every blip carries **evidence**, split into `stated` (somebody told you) and `observed` (it is checked into a repository).
-- `techradar validate --strict` fails the build when a blip in the innermost ring lacks both kinds.
+- `techradar validate -strict` fails the build when a blip in the innermost ring lacks both kinds.
+- `techradar diff` compares two editions and **fails when the radar contradicts what it says about itself** — a blip that moved inward while its `movement` field says `NO CHANGE` is a lie a reader would never catch.
 - Every blip records what would move it inward, so the next edition has somewhere to start.
 
 The method behind those rules is written up in **[docs/METHOD.md](docs/METHOD.md)** — read that if you want the reasoning rather than the tool. The practice it encodes is written up in **[From Signals to Blips](https://bfrackowiak.pl/blog/from-signals-to-blips/)**: how a weekly sweep turns raw reports into scored candidates, and why the agent running that sweep is never allowed to edit the radar itself.
@@ -50,13 +51,59 @@ Or grab a binary from [Releases](../../releases) — the viewer and a starter ra
 ## Commands
 
 ```
-techradar serve     [-port N] [-dir PATH] [-host H]   Serve the viewer over HTTP
-techradar validate  [-strict] [-quiet] [PATH]         Check a radar file; non-zero exit on problems
-techradar init      [-force] [DIR]                    Scaffold a starter radar
-techradar version                                     Print the build version
+techradar serve     [-port N] [-dir PATH] [-host H]        Serve the viewer over HTTP
+techradar validate  [-strict] [-quiet] [PATH]              Check one radar; non-zero exit on problems
+techradar diff      [-format F] [-o FILE] OLD NEW          Compare two editions
+techradar diff      [-git REV] [-fail-on-problems] [PATH]  …or compare against a git revision
+techradar init      [-force] [DIR]                         Scaffold a starter radar
+techradar version                                          Print the build version
 ```
 
 `serve` reads `./web` and `./data` when they exist and falls back to the copies built into the binary when they do not. It sets `Cache-Control: no-store` on everything, so editing `data/radar.json` and reloading the page is the whole edit loop. `GET /healthz` reports the same validation problems as the CLI, which is convenient to poll from an editor.
+
+## Checking a radar against itself
+
+`validate` can only judge a snapshot. Every rule it enforces holds inside one file at one moment. But the part of the method that keeps a radar alive lives *between* editions — movement, exit conditions, promotion when a stated condition is met. The `movement` field is prose the author types, nothing stops it being wrong, and it is the field a reader trusts most.
+
+```bash
+techradar diff -git HEAD~1                 # what changed since the last commit
+techradar diff old.json new.json           # or two files
+```
+
+```
+Agentic Engineering Radar   edition 8 (2026-08-03) -> edition 9 (2026-08-10)
+
+  0 added   2 ring moves   1 retired   1 revised
+
+RING MOVES
+  >  Hooks as Deterministic Enforcement  Trial -> Adopt  inward
+  >  Log Search MCP                      Trial -> Adopt  inward
+
+PROBLEMS (2)
+  !  blip "Log Search MCP": moved Trial -> Adopt but movement says NO CHANGE
+  !  blip "Wiki MCP": changed in this edition but editionUpdated is 0, not 9;
+     the change will not be marked for readers
+```
+
+What it catches:
+
+| Contradiction | Why it matters |
+|---|---|
+| Ring moved, `movement` says `NO CHANGE` | The radar lies in the field read most carefully |
+| `MOVED IN` claimed, ring went outward | Direction is checked, not just the vocabulary |
+| `MOVED IN` on a blip that did not move | Last edition's value, carried forward — the commonest error |
+| A blip claims `NEW` but was already there | The badge fires for a blip nobody added |
+| Content changed, `editionUpdated` not bumped | A change no reader will find |
+| A blip vanished | Silent removal is how a radar rewrites its own history |
+| More than five moves without an edition bump | The project's own publication rule |
+
+A movement claim is scoped to the edition named in `editionUpdated`: a blip that says it last changed in edition 4 is describing edition 4, and this comparison has nothing to say about it. Without that scoping, every real finding drowns in years of correct bookkeeping.
+
+It also reports **blips sitting still** — anything unchanged for three editions or more, with the exit condition it wrote for itself, so the next edition starts from a list instead of a blank page. The innermost ring is excluded: a settled recommendation not moving is the radar working, not a problem.
+
+Four output shapes: `-format text` (default), `markdown` for a pull-request body or release note, `html` for a standalone changelog page, and `json` for other tools. `-o FILE` writes to disk.
+
+In CI, `-fail-on-problems` turns all of this into a gate — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml), which runs it on every pull request and posts the changelog to the job summary.
 
 ## The data format
 
@@ -169,6 +216,7 @@ This tool is the executable part of a weekly essay series on software architectu
 ```
 main.go              CLI dispatch and flag parsing only
 internal/radar/      the document, parsing, and the validation rules
+internal/diff/       edition comparison, self-contradiction checks, renderers
 internal/web/        HTTP handlers for the viewer and data
 web/index.html       the viewer: one file, no framework, no build step
 data/radar.json      the radar

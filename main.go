@@ -1,24 +1,29 @@
-// Command techradar serves and validates a Tech Radar defined by a single
-// JSON file.
+// Command techradar serves, validates and compares a Tech Radar defined by a
+// single JSON file.
 //
-// The radar is data, not code: data/radar.json is the whole radar, this binary
-// renders it and tells you when it is wrong.
+// The radar is data, not code: data/radar.json is the whole radar, and this
+// binary renders it, tells you when it is wrong, and tells you what changed
+// since the last edition.
 //
-//	techradar serve              # open http://localhost:8080
-//	techradar validate -strict   # enforce the evidence rules
+//	techradar serve                  # open http://localhost:8080
+//	techradar validate -strict       # enforce the evidence rules
+//	techradar diff old.json new.json # what changed, and does the radar admit it
 package main
 
 import (
 	"embed"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/bfrackowiak/techradar/internal/diff"
 	"github.com/bfrackowiak/techradar/internal/radar"
 	"github.com/bfrackowiak/techradar/internal/web"
 )
@@ -32,11 +37,13 @@ var embedded embed.FS
 // version is overridden at release time via -ldflags.
 var version = "dev"
 
-const usage = `techradar — serve and validate a Tech Radar
+const usage = `techradar — serve, validate and compare a Tech Radar
 
 Usage:
   techradar serve     [-port N] [-dir PATH] [-host H]
   techradar validate  [-strict] [-quiet] [PATH]
+  techradar diff      [-format F] [-o FILE] [-stale N] [-fail-on-problems] OLD NEW
+  techradar diff      [-format F] -git REV [PATH]
   techradar init      [-force] [DIR]
   techradar version
 
@@ -45,6 +52,9 @@ Commands:
              otherwise falls back to the copies built into the binary.
   validate   Check one radar file. Non-zero exit if it has problems.
              -strict also enforces the evidence rules (see docs/METHOD.md).
+  diff       Compare two editions and check what changed against what the radar
+             claims about itself. -git compares the working file against a
+             revision. Formats: text, markdown, html, json.
   init       Write a starter radar and viewer into DIR.
 `
 
@@ -60,6 +70,8 @@ func main() {
 		err = cmdServe(os.Args[2:])
 	case "validate":
 		err = cmdValidate(os.Args[2:])
+	case "diff":
+		err = cmdDiff(os.Args[2:], os.Stdout)
 	case "init":
 		err = cmdInit(os.Args[2:])
 	case "version", "-v", "--version":
@@ -166,6 +178,87 @@ func counts(cs []radar.Count) string {
 		parts[i] = fmt.Sprintf("%s %d", c.Name, c.N)
 	}
 	return strings.Join(parts, " · ")
+}
+
+// ---------------------------------------------------------------- diff
+
+func cmdDiff(args []string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("diff", flag.ExitOnError)
+	format := fs.String("format", "text", "output format: text, markdown, html, json")
+	out := fs.String("o", "", "write to a file instead of standard output")
+	gitRev := fs.String("git", "", "compare the working file against this git revision")
+	stale := fs.Int("stale", diff.DefaultStaleAfter, "flag blips unchanged for this many editions; -1 disables")
+	failOn := fs.Bool("fail-on-problems", false, "exit non-zero when the radar contradicts itself")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	from, to, err := loadPair(fs.Args(), *gitRev)
+	if err != nil {
+		return err
+	}
+
+	result := diff.Compare(from, to, diff.Options{StaleAfter: *stale})
+
+	w := stdout
+	if *out != "" {
+		f, err := os.Create(*out)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		w = f
+	}
+	if err := diff.Render(w, result, diff.Format(*format)); err != nil {
+		return err
+	}
+	if *out != "" {
+		fmt.Fprintf(stdout, "wrote %s\n", *out)
+	}
+
+	if *failOn && len(result.Problems) > 0 {
+		return fmt.Errorf("%d problem(s): the radar contradicts what it says about itself", len(result.Problems))
+	}
+	return nil
+}
+
+// loadPair resolves the two editions to compare, from either two paths or a
+// git revision plus the working file.
+func loadPair(args []string, gitRev string) (from, to *radar.Radar, err error) {
+	if gitRev != "" {
+		path := defaultPath(firstOr(args, ""))
+		from, err = loadGit(gitRev, path)
+		if err != nil {
+			return nil, nil, err
+		}
+		to, err = radar.Load(path)
+		return from, to, err
+	}
+
+	if len(args) != 2 {
+		return nil, nil, fmt.Errorf("diff needs two files, or -git REV; got %d argument(s)", len(args))
+	}
+	if from, err = radar.Load(args[0]); err != nil {
+		return nil, nil, err
+	}
+	to, err = radar.Load(args[1])
+	return from, to, err
+}
+
+// loadGit reads a radar out of a git revision, which is what makes "what
+// changed since the last edition" a single command in a repository.
+func loadGit(rev, path string) (*radar.Radar, error) {
+	rel := filepath.ToSlash(path)
+	cmd := exec.Command("git", "show", rev+":"+rel)
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git show %s:%s: %w", rev, rel, err)
+	}
+	rad, err := radar.Parse(strings.NewReader(string(out)))
+	if err != nil {
+		return nil, fmt.Errorf("%s at %s does not parse: %w", rel, rev, err)
+	}
+	return rad, nil
 }
 
 // ---------------------------------------------------------------- init

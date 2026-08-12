@@ -85,6 +85,8 @@ Pair each with a note that names the trigger. "MOVED IN — the condition set in
 
 `NO CHANGE` is a real answer and should be common. A radar where most blips move every edition is not tracking reality; it is tracking whoever attended the last meeting.
 
+**This field is checkable, and it should be checked.** It is prose an author types, nothing about a snapshot can tell you it is wrong, and it is the field a reader trusts most — the perfect conditions for a claim that quietly stops being true. Comparing two editions catches a ring that moved while the field denies it, a direction claimed backwards, and last edition's value carried forward. `techradar diff -fail-on-problems` does this in CI; doing it by eye in review does not work, because the reviewer is reading the new file and the contradiction lives in the pair.
+
 ## 7. Confidence is separate from ring
 
 Ring answers *what should we do*. Confidence answers *how sure are we*. They come apart constantly, and collapsing them loses information.
