@@ -1,0 +1,173 @@
+# techradar
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![The method](https://img.shields.io/badge/the%20method-From%20Signals%20to%20Blips-0f766e)](https://bfrackowiak.pl/blog/from-signals-to-blips/)
+[![Essays](https://img.shields.io/badge/essays-bfrackowiak.pl-6366f1)](https://bfrackowiak.pl/)
+
+An interactive Tech Radar you can host anywhere, driven by one JSON file, with a validator that enforces the thing that actually makes a radar useful: **evidence**.
+
+![The viewer showing the bundled sample radar](docs/screenshot.jpg)
+
+Most radar tools help you draw a picture. The picture is the easy part. The hard part is stopping the radar from becoming a list of opinions — and that is a discipline problem, not a rendering problem. So this tool ships with the discipline built in:
+
+- Every blip carries **evidence**, split into `stated` (somebody told you) and `observed` (it is checked into a repository).
+- `techradar validate --strict` fails the build when a blip in the innermost ring lacks both kinds.
+- Every blip records what would move it inward, so the next edition has somewhere to start.
+
+The method behind those rules is written up in **[docs/METHOD.md](docs/METHOD.md)** — read that if you want the reasoning rather than the tool. The practice it encodes is written up in **[From Signals to Blips](https://bfrackowiak.pl/blog/from-signals-to-blips/)**: how a weekly sweep turns raw reports into scored candidates, and why the agent running that sweep is never allowed to edit the radar itself.
+
+## Quick start
+
+```bash
+go run . serve
+# open http://localhost:8080
+```
+
+That serves the bundled sample radar. Then point it at your own:
+
+```bash
+go run . init my-radar     # scaffold web/ and data/ into my-radar/
+cd my-radar
+go run github.com/bfrackowiak/techradar@latest serve
+```
+
+Or grab a binary from [Releases](../../releases) — the viewer and a starter radar are compiled in, so a single downloaded file is a working radar with nothing else to install:
+
+```bash
+./techradar serve
+```
+
+## What you get
+
+| | |
+|---|---|
+| **One file to edit** | `data/radar.json` is the entire radar. No database, no build step, no admin UI. |
+| **Zero runtime dependencies** | The viewer is one self-contained HTML file — no framework, no CDN, no bundler. The server is Go's standard library. |
+| **Hosts anywhere** | Any static host works. A GitHub Pages workflow is included. |
+| **A validator worth running** | Structural checks always; the evidence rules under `--strict`. Wire it into CI so a radar change is reviewed like code. |
+| **Nothing hard-coded** | Ring and quadrant names, counts, and colours are all data. Geometry is derived from them. |
+
+## Commands
+
+```
+techradar serve     [-port N] [-dir PATH] [-host H]   Serve the viewer over HTTP
+techradar validate  [-strict] [-quiet] [PATH]         Check a radar file; non-zero exit on problems
+techradar init      [-force] [DIR]                    Scaffold a starter radar
+techradar version                                     Print the build version
+```
+
+`serve` reads `./web` and `./data` when they exist and falls back to the copies built into the binary when they do not. It sets `Cache-Control: no-store` on everything, so editing `data/radar.json` and reloading the page is the whole edit loop. `GET /healthz` reports the same validation problems as the CLI, which is convenient to poll from an editor.
+
+## The data format
+
+```jsonc
+{
+  "title":     "Agentic Engineering Radar",
+  "edition":   8,
+  "date":      "2026-08-03",
+  "author":    "Architecture Guild",
+
+  // Both lists are free-form. Position determines geometry and colour;
+  // the text is never interpreted. Rename them to suit your organisation.
+  "quadrants": ["Techniques", "Tools", "Platforms & Integrations", "Context & Knowledge"],
+  "rings":     ["Adopt", "Trial", "Assess", "Hold"],
+
+  "ringColors":   ["#4a8c3d", "#1f6dbe", "#c97a1e", "#b8362f"],  // optional
+  "ringMeanings": [ /* optional prose for the "What do the rings mean?" panel */ ],
+
+  "blips": [
+    {
+      "name":       "Hooks as Deterministic Enforcement",
+      "ring":       "Trial",          // must appear in "rings"
+      "quadrant":   "Techniques",     // must appear in "quadrants"
+      "confidence": "strong",         // strong | medium | weak
+
+      "what":      "One sentence. What is this thing?",
+      "reasoning": "Why this ring, in your own voice. This is the part people read.",
+      "risks":     "What would move it inward one ring, or what to watch for.",
+
+      "movement":     "NEW",          // NEW | MOVED IN | MOVED OUT | NO CHANGE
+      "movementNote": "A new architectural primitive the radar lacked. Skills teach; hooks gate.",
+
+      "editionAdded":   3,            // drives the NEW badge
+      "editionUpdated": 3,            // drives the UPDATED badge
+
+      "evidence": [
+        { "kind": "stated",   "source": "sources/weekly-signals-w05.md", "who": "Staff Engineer, Platform/Infrastructure",
+          "quote": "The brief is read once and then it is advisory. The hook is not advisory." },
+        { "kind": "observed", "path": "platform-core/.agent/hooks/",
+          "note": "Six hooks: branch naming, commit format, read-only guard, sensitive-file guard." }
+      ]
+    }
+  ]
+}
+```
+
+Unknown keys are a hard error. A misspelled `reasonning` would otherwise render as an empty section that nobody notices, so the parser rejects it instead.
+
+### What `--strict` enforces
+
+| Rule | Why |
+|---|---|
+| Every blip has at least one evidence entry | Cite or it did not happen. |
+| `what`, `reasoning`, `risks`, `movement` are all present | A blip without reasoning is a logo on a slide. |
+| A blip in the **innermost ring** has both `stated` **and** `observed` evidence | The strongest recommendation you make needs someone who says they do it *and* an artefact proving they do. Testimony alone is aspiration. |
+| `observed` evidence has a `path`; `stated` evidence has a `source` | Evidence you cannot follow back is not evidence. |
+
+Plain `validate` skips those and checks structure only: ring and quadrant names resolve, no duplicate blip names, editions are consistent, colours match the ring count.
+
+## Publishing
+
+**GitHub Pages.** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) assembles the viewer and data into a static site and deploys it. Enable Pages with source *GitHub Actions* in repository settings and push. There is no build step — it copies two files.
+
+**Anywhere else.** Serve `web/index.html` as the page and `data/radar.json` beside it at `data/radar.json`. That relative path is the only contract, which is why the same file works locally and on a static host.
+
+## Using it in CI
+
+```yaml
+- uses: actions/setup-go@v5
+  with: { go-version: '1.24' }
+- run: go run github.com/bfrackowiak/techradar@latest validate -strict data/radar.json
+```
+
+A pull request that moves a blip inward without adding the evidence to justify it now fails, which is the point: the review conversation happens against a rule everyone agreed to in advance rather than against whoever feels strongly today.
+
+## Building
+
+```bash
+go build -o techradar .                             # current platform
+GOOS=windows GOARCH=amd64 go build -o techradar.exe .
+go test ./...
+```
+
+No dependencies beyond the standard library, so there is no module download step and nothing to audit.
+
+## The sample radar
+
+`data/radar.json` ships with a 73-blip radar tracking one organisation's adoption of agentic AI in software delivery across eight editions — spec-driven development, sub-agent orchestration, MCP integrations, plugin marketplaces, and the governance problems that showed up once agents started writing production code.
+
+It is there because a two-blip sample teaches you nothing about running a radar. This one exercises every mechanism at realistic scale: blips that moved inward on a met condition and outward on new evidence, `NO CHANGE` entries carrying an updated note, counter-signals recorded against the author's own argument, and Hold entries that each name a specific harm rather than a preference.
+
+**The organisation is fictional.** The practices and failure modes are real industry ones, but the teams, roles, quotes, figures, file paths and incidents are all invented to demonstrate the format. Nothing in it describes a real company — in particular, it is **not** the radar described in [From Signals to Blips](https://bfrackowiak.pl/blog/from-signals-to-blips/); that one is not published, and no part of it appears here. Replace this sample with `techradar init` or by editing the file.
+
+## The thinking behind it
+
+This tool is the executable part of a weekly essay series on software architecture and the organisations that produce it — [**bfrackowiak.pl**](https://bfrackowiak.pl/) ([RSS](https://bfrackowiak.pl/feed.xml)). The rules the validator enforces were argued there first.
+
+| Essay | Why it matters here |
+|---|---|
+| [From Signals to Blips](https://bfrackowiak.pl/blog/from-signals-to-blips/) | The method this tool encodes: cite or it didn't happen, the weekly sweep, and why the agent proposes candidates but never edits the radar. |
+| [Probabilistic Metrics](https://bfrackowiak.pl/blog/probabilistic-metrics/) | Why `confidence` is a separate field from `ring` — signal strength is not validation status. |
+| [Data-Driven Theater](https://bfrackowiak.pl/blog/data-driven-theater/) | Why evidence carries a `kind` and a source you can follow: a number without its preprocessing is a prop. |
+| [The Bottleneck Moved](https://bfrackowiak.pl/blog/the-bottleneck-moved/) | The finding behind the sample's delivery-bottleneck blip: agents optimised the cheap half of the pipeline. |
+| [Multi-Agent Is an Org Chart](https://bfrackowiak.pl/blog/multi-agent-is-an-org-chart/) | Where the sample's orchestration and role-collapse entries come from. |
+| [Nobody Owns the Sum](https://bfrackowiak.pl/blog/nobody-owns-the-sum/) | Why a blip names an owner and an exit condition, or it drifts unowned like the sample's context-fabric entry. |
+| [Adoption Is the Deliverable](https://bfrackowiak.pl/blog/adoption-is-the-deliverable/) | Why the innermost ring is an instruction with a verb rather than a compliment. |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).

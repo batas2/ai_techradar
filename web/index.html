@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech Radar</title>
+<meta name="description" content="Interactive Tech Radar viewer. Reads data/radar.json at runtime.">
+<style>
+  :root {
+    --bg: #fafafa;
+    --paper: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #e0e0e0;
+    --line-strong: #c8c8c8;
+    --accent: #1f6dbe;
+    --hover-bg: #eef3fa;
+    --mark: #fff59d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+               font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .app { width: 100%; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ============ HEADER ============ */
+  header.app-header { padding: 14px 20px 10px; border-bottom: 1px solid var(--line); background: var(--paper);
+           display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header.app-header h1 { font-size: 22px; margin: 0; font-weight: 600; letter-spacing: -.01em; }
+  header.app-header .byline { color: var(--muted); font-size: 14.5px; }
+  header.app-header .byline b { color: var(--ink); font-weight: 600; }
+  header.app-header .counts { margin-left: auto; display: flex; gap: 6px; font-size: 14.5px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+          background: var(--paper); border: 1px solid var(--line); color: var(--muted); cursor: pointer;
+          user-select: none; transition: background .12s, color .12s, border-color .12s; font: inherit; font-size: 14.5px; }
+  .pill:hover { background: var(--hover-bg); }
+  .pill.on { color: white; border-color: transparent; }
+  .pill b { font-weight: 700; }
+  .info-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+              height: 32px; padding: 0 14px 0 10px; border-radius: 999px;
+              border: 1.5px solid var(--accent); background: var(--accent); color: white; cursor: pointer;
+              font-size: 14px; font-weight: 600; margin-left: 10px;
+              transition: background .12s, transform .12s, box-shadow .12s; user-select: none;
+              box-shadow: 0 1px 3px rgba(31,109,190,.25); }
+  .info-btn[hidden] { display: none; }
+  .info-btn .info-glyph { display: inline-flex; align-items: center; justify-content: center;
+                           width: 18px; height: 18px; border-radius: 50%;
+                           background: white; color: var(--accent);
+                           font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: 13px; line-height: 1; }
+  .info-btn:hover { background: #1857a0; border-color: #1857a0; transform: translateY(-1px); box-shadow: 0 3px 8px rgba(31,109,190,.4); }
+  .info-btn:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
+
+  /* ============ RINGS-INFO MODAL ============ */
+  #rings-modal { position: fixed; inset: 0; z-index: 250; display: none; }
+  #rings-modal.open { display: block; }
+  #rings-modal .backdrop { position: absolute; inset: 0; background: rgba(15,15,15,.55); animation: fadeIn .15s ease; }
+  #rings-modal .dialog { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                         width: min(760px, calc(100vw - 40px)); max-height: calc(100vh - 60px);
+                         background: white; border-radius: 8px; box-shadow: 0 24px 64px rgba(0,0,0,.3);
+                         display: flex; flex-direction: column; overflow: hidden; animation: pop .18s cubic-bezier(.2,.9,.3,1); }
+  #rings-modal .m-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  #rings-modal .m-head h2 { margin: 0; font-size: 22px; font-weight: 600; flex: 1; }
+  #rings-modal .m-head .close { width: 36px; height: 36px; border-radius: 4px; background: transparent; border: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 24px; line-height: 1; }
+  #rings-modal .m-head .close:hover { background: var(--hover-bg); color: var(--ink); }
+  #rings-modal .m-body { padding: 18px 24px 22px; overflow: auto; line-height: 1.55; }
+  #rings-modal .intro { font-size: 15.5px; color: var(--muted); margin: 0 0 18px; }
+  .ring-card { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; align-items: start; }
+  .ring-card .ring-tag { display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px; border-radius: 4px;
+                         color: white; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; }
+  .ring-card .ring-tag-wrap { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .ring-card .ring-tagline { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .ring-card .endorsed { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700;
+                          background: white; padding: 3px 7px; border-radius: 3px; letter-spacing: .02em; line-height: 1.2; }
+  .ring-card h4 { margin: 0 0 4px; font-size: 16px; color: var(--ink); font-weight: 600; }
+  .ring-card p { margin: 4px 0 0; font-size: 14.5px; color: #333; }
+  .ring-card .means { margin-top: 8px; font-size: 14px; }
+  .ring-card .means b { color: var(--ink); }
+  #rings-modal .footnote { margin-top: 14px; padding: 10px 14px; background: #f8f9fb; border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0; font-size: 14px; color: var(--ink); }
+
+  /* ============ TOOLBAR ============ */
+  .toolbar { padding: 10px 20px; background: var(--paper); border-bottom: 1px solid var(--line);
+             display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .toolbar .search { flex: 1; min-width: 200px; max-width: 380px; position: relative; }
+  .toolbar .search input { width: 100%; padding: 8px 30px 8px 32px; border: 1px solid var(--line-strong); border-radius: 6px; background: white; font-size: 15.5px; outline: none; }
+  .toolbar .search input:focus { border-color: var(--accent); }
+  .toolbar .search .icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 17px; }
+  .toolbar .search .clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: none; font-size: 17px; }
+  .toolbar .search.has-value .clear { display: block; }
+  .toolbar .quad-toggles { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip { padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: white; cursor: pointer; font-size: 14.5px; color: var(--ink); user-select: none; transition: border-color .12s; font-family: inherit; }
+  .chip.off { color: var(--muted); background: #f0f0f0; text-decoration: line-through; }
+  .chip:hover { border-color: var(--accent); }
+  .toolbar .reset { margin-left: auto; padding: 5px 11px; border: 0; background: transparent; color: var(--accent); cursor: pointer; font-size: 14.5px; font-family: inherit; }
+  .toolbar .reset:hover { text-decoration: underline; }
+  .toolbar .stats { color: var(--muted); font-size: 14.5px; }
+
+  /* ============ MAIN GRID ============ */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(560px, 760px); gap: 0; align-items: stretch; flex: 1; }
+  @media (max-width: 1280px) { main { grid-template-columns: minmax(0, 1fr) minmax(520px, 680px); } }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 1fr; }
+    .side { border-left: 0; border-top: 1px solid var(--line); height: auto; position: static; }
+    svg.radar { width: 100%; height: auto; max-height: none; }
+  }
+
+  /* ============ RADAR SVG ============ */
+  .radar-wrap { padding: 16px 20px; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  svg.radar { display: block; aspect-ratio: 1 / 1; width: min(100%, calc(100vh - 170px)); height: auto; max-height: calc(100vh - 170px); }
+  svg .ring { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+  svg .axis { stroke: var(--line-strong); stroke-width: 1; }
+  svg .ring-label-text { fill: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  svg .quad-label-text { fill: var(--ink); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+  svg .author-text { fill: var(--muted); font-size: 9px; letter-spacing: .08em; }
+  svg .blip { cursor: pointer; transition: transform .15s ease, opacity .15s ease; transform-box: fill-box; transform-origin: center; }
+  svg .blip:hover { transform: scale(1.15); }
+  svg .blip circle { stroke: white; stroke-width: 2; transition: stroke .12s, stroke-width .12s; }
+  svg .blip text { font-size: 11px; font-weight: 700; fill: white; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  svg .blip.dim { opacity: .15; }
+  svg .blip.highlight circle { stroke: #111; stroke-width: 3; }
+  svg .blip.hidden { display: none; }
+  svg .blip circle.is-new     { stroke: #2a8c4a; stroke-width: 2.5; }
+  svg .blip circle.is-updated { stroke: #c97a1e; stroke-width: 2.5; }
+
+  /* ============ TOOLTIP ============ */
+  #tooltip { position: fixed; pointer-events: none; background: #111; color: white; padding: 8px 12px; border-radius: 4px; font-size: 14.5px; max-width: 300px; line-height: 1.35; opacity: 0; transition: opacity .12s; z-index: 100; }
+  #tooltip.show { opacity: 1; }
+  #tooltip .tt-ring { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .75; margin-top: 3px; }
+  #tooltip .tt-hint { font-size: 12px; opacity: .55; margin-top: 4px; }
+
+  /* ============ SIDE PANEL ============ */
+  .side { padding: 16px 20px 18px; border-left: 1px solid var(--line); height: calc(100vh - 120px); position: sticky; top: 0; background: var(--paper); display: flex; flex-direction: column; min-height: 0; font-size: 16px; }
+  #quad-lists { flex: 1 1 auto; overflow: auto; min-height: 0; padding-right: 4px; }
+  .quad-block { margin-bottom: 16px; }
+  .quad-block h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink); margin: 8px 0 5px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .quad-block h2:first-child { margin-top: 0; }
+  .ring-row { margin: 4px 0 6px; }
+  .ring-label { display: inline-block; min-width: 60px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 3px 9px; border-radius: 3px; color: white; vertical-align: middle; }
+  ol.blip-list { list-style: none; padding: 3px 0 3px 4px; margin: 3px 0; }
+  ol.blip-list li { padding: 4px 10px; margin: 1px 0; cursor: pointer; border-radius: 3px; font-size: 16px; line-height: 1.35; display: flex; align-items: baseline; gap: 10px; transition: background .08s; }
+  ol.blip-list li:hover { background: var(--hover-bg); }
+  ol.blip-list li.active { background: var(--hover-bg); outline: 1px solid var(--accent); }
+  ol.blip-list li.hidden { display: none; }
+  ol.blip-list li mark { background: var(--mark); padding: 0 1px; border-radius: 1px; }
+  ol.blip-list .num { display: inline-block; min-width: 26px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+  ol.blip-list .name { flex: 1; }
+  ol.blip-list .side-edition-badge { flex: 0 0 auto; display: inline-flex; align-items: center;
+                                     font-size: 10.5px; letter-spacing: .1em; font-weight: 800;
+                                     padding: 1px 6px; border-radius: 3px; color: white;
+                                     text-transform: uppercase; margin-left: 4px;
+                                     box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .side-edition-badge.new     { background: #2a8c4a; }
+  .side-edition-badge.updated { background: #c97a1e; }
+
+  /* ============ HOVER DETAIL ============ */
+  #detail { flex: 0 0 auto; margin-top: 14px; padding: 16px 18px; background: white; border: 1px solid var(--line); border-radius: 6px; font-size: 16px; min-height: 150px; max-height: 260px; overflow: auto; }
+  #detail.empty { color: var(--muted); font-style: italic; display: flex; align-items: center; justify-content: center; text-align: center; }
+  #detail .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  #detail .ring-badge { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 3px 10px; border-radius: 3px; color: white; }
+  #detail .quad { color: var(--muted); font-size: 14px; }
+  #detail h3 { margin: 0 0 8px; font-size: 19px; flex: 1 1 100%; }
+  #detail .open-full { padding: 6px 14px; background: var(--accent); color: white; border: 0; border-radius: 3px; cursor: pointer; font-size: 14px; font-weight: 600; font-family: inherit; }
+  #detail .open-full:hover { filter: brightness(1.1); }
+  #detail .what { font-size: 16px; color: var(--ink); margin: 8px 0; line-height: 1.5; }
+
+  /* ============ MODAL ============ */
+  #modal { position: fixed; inset: 0; z-index: 200; display: none; }
+  #modal.open { display: block; }
+  #modal .backdrop { position: absolute; inset: 0; background: rgba(15,15,15,.55); animation: fadeIn .15s ease; }
+  #modal .dialog { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                   width: min(900px, calc(100vw - 40px)); max-height: calc(100vh - 60px);
+                   background: white; border-radius: 8px; box-shadow: 0 24px 64px rgba(0,0,0,.3);
+                   display: flex; flex-direction: column; overflow: hidden; animation: pop .18s cubic-bezier(.2,.9,.3,1); }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { transform: translate(-50%, -50%) scale(.96); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  #modal .m-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #modal .m-head .num { background: #f0f3f7; color: var(--muted); padding: 3px 12px; border-radius: 4px; font-weight: 700; font-size: 16px; min-width: 36px; text-align: center; }
+  #modal .m-head h2 { margin: 0; font-size: 23px; font-weight: 600; flex: 1; min-width: 220px; }
+  #modal .m-head .ring-badge { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 3px 12px; border-radius: 4px; color: white; }
+  #modal .m-head .quad { color: var(--muted); font-size: 14.5px; }
+  #modal .m-head .conf { font-size: 12px; padding: 3px 8px; border-radius: 3px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; }
+  #modal .m-head .conf.strong { background: #d6f0d4; color: #2c5f24; }
+  #modal .m-head .conf.medium { background: #fff0d4; color: #7a5318; }
+  #modal .m-head .conf.weak   { background: #ffd9d6; color: #7a2520; }
+  #modal .m-head .close { margin-left: auto; width: 36px; height: 36px; border-radius: 4px; background: transparent; border: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 24px; line-height: 1; }
+  #modal .m-head .close:hover { background: var(--hover-bg); color: var(--ink); }
+  #modal .m-body { padding: 20px 24px; overflow: auto; line-height: 1.55; }
+  #modal section { margin-bottom: 18px; }
+  #modal section:last-child { margin-bottom: 0; }
+  #modal section[hidden] { display: none; }
+  #modal h3 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 700; }
+  #modal .evidence-details > summary { cursor: pointer; user-select: none; outline: none; }
+  #modal .evidence-details > summary::-webkit-details-marker { color: var(--muted); }
+  #modal .evidence-details > summary > h3 { display: inline-block; margin: 0; }
+  #modal .evidence-details[open] > summary > h3 { margin-bottom: 8px; }
+  #modal .evidence-details > summary > h3::after { content: " (click to show)"; font-size: 10px; letter-spacing: .04em; text-transform: none; color: var(--muted); font-weight: 600; }
+  #modal .evidence-details[open] > summary > h3::after { content: " (click to hide)"; }
+  #modal .what-block { font-size: 17px; color: var(--ink); }
+  #modal .reasoning-block { font-size: 16px; }
+  #modal .risks-block { font-size: 15.5px; background: #fef9e8; border-left: 3px solid #c97a1e; padding: 12px 16px; border-radius: 0 4px 4px 0; }
+  #modal .movement-block { font-size: 15.5px; color: var(--ink); }
+  #modal .movement-block .arrow { color: var(--accent); font-weight: 700; }
+  #modal .movement-block .canon { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; background: #eef3fa; color: #1f6dbe; border: 1px solid #1f6dbe; padding: 2px 8px; border-radius: 3px; font-weight: 700; margin-right: 8px; letter-spacing: .04em; }
+  #modal .movement-block .movement-note { display: block; margin-top: 8px; font-size: 14.5px; color: #555; font-style: italic; }
+  #modal .edition-badge { display: inline-block; font-size: 11.5px; letter-spacing: .12em; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; margin-left: 8px; vertical-align: middle; color: #fff; }
+  #modal .edition-badge.new     { background: #2a8c4a; }
+  #modal .edition-badge.updated { background: #c97a1e; }
+  #modal .ev-item { background: #f8f9fb; border: 1px solid var(--line); border-radius: 5px; padding: 10px 14px; margin-bottom: 8px; }
+  #modal .ev-item .ev-src { font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 3px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  #modal .ev-item .ev-src .ev-tag { background: white; border: 1px solid var(--line); padding: 2px 6px; border-radius: 3px; color: var(--ink); }
+  #modal .ev-item .ev-src .ev-tag.stated   { color: #1f6dbe; border-color: #1f6dbe; }
+  #modal .ev-item .ev-src .ev-tag.observed { color: #4a8c3d; border-color: #4a8c3d; }
+  #modal .ev-item .ev-who { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  #modal .ev-item .ev-quote { font-size: 15.5px; color: #333; margin-top: 5px; font-style: italic; border-left: 2px solid var(--line-strong); padding-left: 12px; }
+  #modal .ev-item .ev-note { font-size: 15.5px; color: var(--muted); margin-top: 5px; border-left: 2px solid var(--line-strong); padding-left: 12px; }
+  #modal .ev-item .ev-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; background: white; padding: 2px 7px; border: 1px solid var(--line); border-radius: 3px; word-break: break-all; }
+  #modal .m-foot { padding: 14px 24px; border-top: 1px solid var(--line); background: #fafafa; display: flex; align-items: center; gap: 12px; }
+  #modal .m-foot .nav { padding: 7px 16px; background: white; border: 1px solid var(--line-strong); border-radius: 4px; cursor: pointer; font-size: 14.5px; color: var(--ink); font-family: inherit; }
+  #modal .m-foot .nav:hover { background: var(--hover-bg); border-color: var(--accent); }
+  #modal .m-foot .position { color: var(--muted); font-size: 14.5px; flex: 1; text-align: center; }
+  #modal .m-foot .shortcuts { color: var(--muted); font-size: 13px; }
+  #modal .m-foot .shortcuts kbd { background: white; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 3px; padding: 2px 6px; font-size: 12.5px; font-family: inherit; }
+
+  /* ============ FOOTER / STATUS ============ */
+  footer.app-footer { padding: 10px 22px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); background: var(--paper); }
+  footer.app-footer code { background: #eef3fa; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+  footer.app-footer kbd { background: white; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 3px; padding: 2px 6px; font-size: 13px; font-family: inherit; }
+
+  .status { padding: 8px 20px; font-size: 13.5px; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--muted); }
+  .status.loading { color: var(--accent); }
+  .status.ok { color: #4a8c3d; }
+  .status.err { color: #b8362f; background: rgba(184,54,47,.08); }
+  .status code { background: rgba(0,0,0,0.05); padding: 1px 5px; border-radius: 3px; }
+  .status a { color: var(--accent); }
+  .status .badge { padding: 2px 7px; border-radius: 3px; font-weight: 700; font-size: 12.5px; letter-spacing: .04em; color: #fff; }
+  .status .badge.new     { background: #2a8c4a; }
+  .status .badge.updated { background: #c97a1e; }
+
+  @media print {
+    .toolbar, footer.app-footer, header.app-header .counts, #modal, .status { display: none !important; }
+    .side { position: static; height: auto; max-height: none; overflow: visible; }
+    main { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="app-header">
+  <h1 id="radar-title">Tech Radar</h1>
+  <div class="byline" id="radar-byline"></div>
+  <div class="counts" id="ring-pills">
+    <button class="info-btn" id="rings-info-btn" type="button" hidden
+            aria-label="What do the rings mean?" title="What do the rings mean?"><span class="info-glyph">i</span>What do the rings mean?</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="search">
+    <span class="icon">⌕</span>
+    <input id="search" type="search" placeholder="Search name, quadrant, evidence, person…" autocomplete="off">
+    <button class="clear" id="search-clear" title="Clear search">×</button>
+  </div>
+  <div class="quad-toggles" id="quad-toggles"></div>
+  <span class="stats" id="stats"></span>
+  <button class="reset" id="reset">Reset filters</button>
+</div>
+
+<div id="status" class="status">Loading radar data…</div>
+
+<main>
+  <div class="radar-wrap">
+    <svg class="radar" viewBox="0 0 1000 1000" id="radar-svg" aria-label="Tech Radar"></svg>
+  </div>
+  <aside class="side">
+    <div id="quad-lists"></div>
+    <div id="detail" class="empty"><span>Hover a blip for a preview. <b>Click</b> any blip to open its full briefing.</span></div>
+  </aside>
+</main>
+
+<footer class="app-footer">
+  Data: <code>data/radar.json</code> — edit that file and reload.
+  Shortcuts: <kbd>/</kbd> search · <kbd>Esc</kbd> close/clear · <kbd>1</kbd>–<kbd>9</kbd> toggle rings · <kbd>P</kbd> print · in a briefing: <kbd>←</kbd> <kbd>→</kbd> prev/next.
+</footer>
+</div>
+
+<div id="rings-modal" role="dialog" aria-modal="true" aria-labelledby="rings-modal-title">
+  <div class="backdrop" data-dismiss-rings></div>
+  <div class="dialog">
+    <div class="m-head">
+      <h2 id="rings-modal-title">What do the rings mean?</h2>
+      <button class="close" data-dismiss-rings title="Close (Esc)">×</button>
+    </div>
+    <div class="m-body">
+      <p class="intro">
+        Each blip sits in one of the rings below. The ring is the recommendation on how to
+        treat that item <i>right now</i>. Read inside-out: items closer to the centre are
+        more proven; items further out need more caution.
+      </p>
+      <div id="ring-cards"></div>
+      <div class="footnote">
+        <b>About movement:</b> blips move between rings across editions. A promotion inward means the
+        evidence grew. A move outward means we learned it does not fit. Each blip's briefing records
+        which happened and why.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="backdrop" data-dismiss></div>
+  <div class="dialog">
+    <div class="m-head">
+      <span class="num" id="m-num">1</span>
+      <h2 id="modal-title">Blip name</h2>
+      <span class="ring-badge" id="m-ring">Ring</span>
+      <span class="quad" id="m-quad">Quadrant</span>
+      <span class="conf" id="m-conf"></span>
+      <button class="close" data-dismiss title="Close (Esc)">×</button>
+    </div>
+    <div class="m-body">
+      <section id="m-what-section">
+        <h3>What it is</h3>
+        <div class="what-block" id="m-what"></div>
+      </section>
+      <section id="m-reasoning-section">
+        <h3>Why this ring</h3>
+        <div class="reasoning-block" id="m-reasoning"></div>
+      </section>
+      <section id="m-movement-section">
+        <h3>Movement</h3>
+        <div class="movement-block" id="m-movement"></div>
+      </section>
+      <section id="m-risks-section">
+        <h3>Risks, dependencies, and what would move it inward</h3>
+        <div class="risks-block" id="m-risks"></div>
+      </section>
+      <section id="m-evidence-section">
+        <details class="evidence-details">
+          <summary><h3>Evidence</h3></summary>
+          <div id="m-evidence"></div>
+        </details>
+      </section>
+    </div>
+    <div class="m-foot">
+      <button class="nav" id="m-prev">← Previous</button>
+      <span class="position" id="m-position"></span>
+      <button class="nav" id="m-next">Next →</button>
+      <span class="shortcuts"><kbd>←</kbd><kbd>→</kbd> nav · <kbd>Esc</kbd> close</span>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+"use strict";
+// ============================================================================
+// The viewer knows nothing about any particular radar. Every ring name,
+// quadrant name and colour comes from data/radar.json; geometry is derived
+// from how many of each there are. Renaming a ring or adding a fifth quadrant
+// is a data edit, not a code edit.
+// ============================================================================
+
+let RADAR = null;
+
+const CX = 500, CY = 500, R_MAX = 400;
+
+// Inner ring gets a third of the radius, the rest split evenly. This keeps the
+// centre roomy enough for labels at any ring count.
+function ringRadii(n) {
+  const inner = R_MAX / 3;
+  const step = (R_MAX - inner) / (n - 1);
+  const radii = [0];
+  for (let i = 0; i < n; i++) radii.push(i === 0 ? inner : inner + step * i);
+  return radii;
+}
+
+// Four quadrants get the conventional radar layout (top-right, top-left,
+// bottom-left, bottom-right) so the picture reads the way people expect. Any
+// other count falls back to even sectors clockwise from the top.
+function quadrantSectors(n) {
+  if (n === 4) return [
+    { start: -90, end:   0 },
+    { start:-180, end: -90 },
+    { start:  90, end: 180 },
+    { start:   0, end:  90 },
+  ];
+  const step = 360 / n;
+  return Array.from({ length: n }, (_, i) => ({ start: -90 + i * step, end: -90 + (i + 1) * step }));
+}
+
+const DEFAULT_RING_COLORS = ["#4a8c3d", "#1f6dbe", "#c97a1e", "#b8362f", "#7355a0", "#3f7d7a", "#8a6d3b"];
+const QUAD_COLORS = ["#1f6dbe", "#4a8c3d", "#c97a1e", "#7355a0", "#3f7d7a", "#b8362f"];
+
+// Derived once per load, then read everywhere.
+const GEO = { radii: [], sectors: [], ringIdx: {}, quadIdx: {}, ringColor: [] };
+
+function buildGeometry() {
+  GEO.radii = ringRadii(RADAR.rings.length);
+  GEO.sectors = quadrantSectors(RADAR.quadrants.length);
+  GEO.ringIdx = {}; RADAR.rings.forEach((r, i) => GEO.ringIdx[r] = i);
+  GEO.quadIdx = {}; RADAR.quadrants.forEach((q, i) => GEO.quadIdx[q] = i);
+  GEO.ringColor = RADAR.rings.map((_, i) =>
+    (RADAR.ringColors && RADAR.ringColors[i]) || DEFAULT_RING_COLORS[i % DEFAULT_RING_COLORS.length]);
+}
+
+function ringColor(ring) { return GEO.ringColor[GEO.ringIdx[ring]] || "#666"; }
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+function polar(r, deg) { const rad = deg * Math.PI / 180; return { x: CX + r * Math.cos(rad), y: CY + r * Math.sin(rad) }; }
+function cellAngleRange(q) { const s = GEO.sectors[GEO.quadIdx[q]]; const pad = Math.min(5, (s.end - s.start) / 8); return [s.start + pad, s.end - pad]; }
+function cellRadiusRange(ring) { const i = GEO.ringIdx[ring]; return [GEO.radii[i] + 18, GEO.radii[i + 1] - 16]; }
+
+// Deterministic scatter: the same radar always draws the same picture, so a
+// screenshot in a document keeps matching the live page.
+function mulberry32(a) { return function () { let t = a += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function placeBlips(blips) {
+  const rng = mulberry32(20260520);
+  const placed = blips.map(b => {
+    const [a0, a1] = cellAngleRange(b.quadrant);
+    const [r0, r1] = cellRadiusRange(b.ring);
+    const t = a0 + (a1 - a0) * rng();
+    const r = r0 + (r1 - r0) * rng();
+    const p = polar(r, t);
+    return Object.assign({}, b, { x: p.x, y: p.y, theta: t, r });
+  });
+
+  // Repel overlapping dots, then clamp each back into its own ring/quadrant
+  // cell so relaxation can never move a blip into the wrong recommendation.
+  const minDist = 30, iter = 80;
+  for (let k = 0; k < iter; k++) {
+    for (let i = 0; i < placed.length; i++) {
+      const bi = placed[i];
+      let fx = 0, fy = 0;
+      for (let j = 0; j < placed.length; j++) {
+        if (i === j) continue;
+        const bj = placed[j];
+        const dx = bi.x - bj.x, dy = bi.y - bj.y;
+        const d = Math.hypot(dx, dy);
+        if (d < minDist && d > 0.001) {
+          const push = (minDist - d) / minDist;
+          fx += (dx / d) * push * 6; fy += (dy / d) * push * 6;
+        }
+      }
+      bi.x += fx; bi.y += fy;
+      const dx = bi.x - CX, dy = bi.y - CY;
+      let r = Math.hypot(dx, dy);
+      let t = Math.atan2(dy, dx) * 180 / Math.PI;
+      const [a0, a1] = cellAngleRange(bi.quadrant);
+      const [r0, r1] = cellRadiusRange(bi.ring);
+      // Bring the angle into the same turn as the cell before clamping,
+      // otherwise a sector spanning the ±180 seam clamps to the wrong edge.
+      while (t < a0 - 180) t += 360;
+      while (t > a0 + 180) t -= 360;
+      if (t < a0) t = a0; else if (t > a1) t = a1;
+      if (r < r0) r = r0; else if (r > r1) r = r1;
+      const p = polar(r, t);
+      bi.x = p.x; bi.y = p.y; bi.theta = t; bi.r = r;
+    }
+  }
+  return placed;
+}
+
+function arcPath(rO, rI, s, e) {
+  const p1 = polar(rO, s), p2 = polar(rO, e), p3 = polar(rI, e), p4 = polar(rI, s);
+  const la = (e - s) > 180 ? 1 : 0;
+  return `M ${p1.x} ${p1.y} A ${rO} ${rO} 0 ${la} 1 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A ${rI} ${rI} 0 ${la} 0 ${p4.x} ${p4.y} Z`;
+}
+
+function svgEl(tag, attrs, text) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in (attrs || {})) el.setAttribute(k, attrs[k]);
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function draw() {
+  const svg = document.getElementById("radar-svg");
+  svg.textContent = "";
+
+  RADAR.quadrants.forEach(q => {
+    const s = GEO.sectors[GEO.quadIdx[q]];
+    for (let i = 0; i < RADAR.rings.length; i++) {
+      svg.appendChild(svgEl("path", {
+        d: arcPath(GEO.radii[i + 1], GEO.radii[i], s.start, s.end),
+        fill: rgba(GEO.ringColor[i], 0.08)
+      }));
+    }
+  });
+
+  for (let i = 1; i <= RADAR.rings.length; i++) {
+    svg.appendChild(svgEl("circle", { cx: CX, cy: CY, r: GEO.radii[i], class: "ring" }));
+  }
+
+  // Sector dividers.
+  GEO.sectors.forEach(s => {
+    const p = polar(R_MAX, s.start);
+    svg.appendChild(svgEl("line", { x1: CX, y1: CY, x2: p.x, y2: p.y, class: "axis" }));
+  });
+
+  RADAR.rings.forEach((name, i) => {
+    const r = (GEO.radii[i] + GEO.radii[i + 1]) / 2;
+    svg.appendChild(svgEl("text", { x: CX, y: CY - r, class: "ring-label-text", "text-anchor": "middle", dy: -3 }, name.toUpperCase()));
+  });
+
+  RADAR.quadrants.forEach(q => {
+    const s = GEO.sectors[GEO.quadIdx[q]];
+    const mid = (s.start + s.end) / 2;
+    const p = polar(R_MAX + 22, mid);
+    const cos = Math.cos(mid * Math.PI / 180), sin = Math.sin(mid * Math.PI / 180);
+    svg.appendChild(svgEl("text", {
+      x: p.x, y: p.y, class: "quad-label-text",
+      "text-anchor": cos > 0.15 ? "start" : cos < -0.15 ? "end" : "middle",
+      "dominant-baseline": sin > 0.15 ? "hanging" : sin < -0.15 ? "auto" : "middle"
+    }, q));
+  });
+
+  const byline = [RADAR.author && ("Author: " + RADAR.author), "Edition " + RADAR.edition, RADAR.date].filter(Boolean).join(" · ");
+  svg.appendChild(svgEl("text", { x: CX, y: 990, class: "author-text", "text-anchor": "middle" }, byline));
+
+  STATE.placed = placeBlips(RADAR.blips);
+  STATE.placed.forEach((b, i) => {
+    b.num = i + 1;
+    const g = svgEl("g", { class: "blip", "data-i": i });
+    const dot = svgEl("circle", { cx: b.x, cy: b.y, r: 14, fill: ringColor(b.ring) });
+    const mark = editionMark(b);
+    if (mark) dot.classList.add("is-" + mark);
+    g.appendChild(dot);
+    g.appendChild(svgEl("text", { x: b.x, y: b.y }, String(b.num)));
+    g.addEventListener("mouseenter", e => { hoverBlip(i); showTooltip(e, b); });
+    g.addEventListener("mousemove", moveTooltip);
+    g.addEventListener("mouseleave", () => { hideTooltip(); unhoverBlip(); });
+    g.addEventListener("click", () => openModal(i));
+    svg.appendChild(g);
+  });
+}
+
+// "new" or "updated" relative to the edition currently published, or null.
+function editionMark(b) {
+  const cur = RADAR.edition || 1;
+  const added = b.editionAdded || 1;
+  const updated = b.editionUpdated || added;
+  if (cur <= 1) return null;
+  if (added === cur) return "new";
+  if (updated === cur) return "updated";
+  return null;
+}
+
+function renderSide() {
+  const root = document.getElementById("quad-lists");
+  root.textContent = "";
+
+  RADAR.quadrants.forEach(q => {
+    const block = document.createElement("div");
+    block.className = "quad-block";
+    block.dataset.quad = q;
+    const h2 = document.createElement("h2");
+    h2.textContent = q;
+    block.appendChild(h2);
+
+    RADAR.rings.forEach(r => {
+      const items = STATE.placed.map((b, i) => ({ b, i })).filter(x => x.b.quadrant === q && x.b.ring === r);
+      if (!items.length) return;
+
+      const row = document.createElement("div");
+      row.className = "ring-row";
+      const label = document.createElement("span");
+      label.className = "ring-label";
+      label.style.background = ringColor(r);
+      label.textContent = r;
+      row.appendChild(label);
+
+      const ol = document.createElement("ol");
+      ol.className = "blip-list";
+      items.forEach(({ b, i }) => {
+        const li = document.createElement("li");
+        li.dataset.i = i;
+        const num = document.createElement("span");
+        num.className = "num";
+        num.textContent = b.num;
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = b.name;
+        li.append(num, name);
+
+        const mark = editionMark(b);
+        if (mark) {
+          const badge = document.createElement("span");
+          badge.className = "side-edition-badge " + mark;
+          badge.textContent = mark === "new" ? "NEW" : "UPD";
+          badge.title = (mark === "new" ? "New in edition " : "Updated in edition ") + RADAR.edition;
+          li.appendChild(badge);
+        }
+
+        li.addEventListener("mouseenter", () => hoverBlip(i));
+        li.addEventListener("mouseleave", unhoverBlip);
+        li.addEventListener("click", () => openModal(i));
+        ol.appendChild(li);
+      });
+      row.appendChild(ol);
+      block.appendChild(row);
+    });
+    root.appendChild(block);
+  });
+}
+
+const STATE = {
+  placed: [],
+  modalIdx: null,
+  ringsOn: {},
+  quadsOn: {},
+  search: "",
+  ringsModalOpen: false
+};
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+
+// Rewrites a list item's name with <mark> around the matched run. The needle is
+// escaped for both regex and HTML so a search for "<b>" cannot inject markup.
+function highlightInto(el, text, needle) {
+  if (!needle) { el.textContent = text; return; }
+  const re = new RegExp("(" + needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
+  el.innerHTML = escapeHtml(text).replace(re, "<mark>$1</mark>");
+}
+
+function blipMatchesSearch(b, q) {
+  if (!q) return true;
+  const ql = q.toLowerCase();
+  const fields = [b.name, b.quadrant, b.ring, b.what, b.reasoning, b.risks, b.movement, b.movementNote];
+  if (fields.some(f => f && f.toLowerCase().includes(ql))) return true;
+  return (b.evidence || []).some(e =>
+    [e.source, e.who, e.quote, e.path, e.note].filter(Boolean).join(" ").toLowerCase().includes(ql));
+}
+
+function isVisible(b) {
+  return STATE.ringsOn[b.ring] && STATE.quadsOn[b.quadrant] && blipMatchesSearch(b, STATE.search);
+}
+
+function applyFilters() {
+  let visibleCount = 0;
+  STATE.placed.forEach((b, i) => {
+    const ok = isVisible(b);
+    if (ok) visibleCount++;
+    const g = document.querySelector(`svg .blip[data-i="${i}"]`);
+    if (g) g.classList.toggle("hidden", !ok);
+    const li = document.querySelector(`li[data-i="${i}"]`);
+    if (li) {
+      li.classList.toggle("hidden", !ok);
+      highlightInto(li.querySelector(".name"), b.name, STATE.search);
+    }
+  });
+  document.querySelectorAll(".quad-block").forEach(qb => {
+    let any = false;
+    qb.querySelectorAll(".ring-row").forEach(rr => {
+      const rowHas = !!rr.querySelector("li:not(.hidden)");
+      rr.style.display = rowHas ? "" : "none";
+      if (rowHas) any = true;
+    });
+    qb.style.display = any ? "" : "none";
+  });
+  document.getElementById("stats").textContent = `${visibleCount} of ${STATE.placed.length} blips visible`;
+}
+
+function hoverBlip(i) {
+  document.querySelectorAll("svg .blip").forEach(g => {
+    const idx = +g.dataset.i;
+    g.classList.toggle("highlight", idx === i);
+    g.classList.toggle("dim", idx !== i && !g.classList.contains("hidden"));
+  });
+  document.querySelectorAll("li[data-i]").forEach(li => li.classList.toggle("active", +li.dataset.i === i));
+  const li = document.querySelector(`li[data-i="${i}"]`);
+  if (li) {
+    const rect = li.getBoundingClientRect();
+    const parent = document.querySelector(".side").getBoundingClientRect();
+    if (rect.top < parent.top || rect.bottom > parent.bottom) li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  showQuickDetail(i);
+}
+
+function unhoverBlip() {
+  document.querySelectorAll("svg .blip").forEach(g => g.classList.remove("highlight", "dim"));
+  document.querySelectorAll("li[data-i]").forEach(li => li.classList.remove("active"));
+  showQuickDetailEmpty();
+}
+
+function showQuickDetail(i) {
+  const b = STATE.placed[i];
+  const el = document.getElementById("detail");
+  el.classList.remove("empty");
+  el.textContent = "";
+
+  const head = document.createElement("div");
+  head.className = "head";
+
+  const h3 = document.createElement("h3");
+  h3.textContent = `${b.num}. ${b.name}`;
+
+  const badge = document.createElement("span");
+  badge.className = "ring-badge";
+  badge.style.background = ringColor(b.ring);
+  badge.textContent = b.ring;
+
+  const quad = document.createElement("span");
+  quad.className = "quad";
+  quad.textContent = b.quadrant;
+
+  const btn = document.createElement("button");
+  btn.className = "open-full";
+  btn.textContent = "Open full briefing";
+  btn.addEventListener("click", () => openModal(i));
+
+  head.append(h3, badge, quad, btn);
+
+  const what = document.createElement("div");
+  what.className = "what";
+  what.textContent = b.what || "";
+
+  el.append(head, what);
+}
+
+// The empty state is a flex container, so the prompt goes in one wrapper
+// element: separate text nodes would each become a flex item and lose the
+// whitespace between them.
+function showQuickDetailEmpty() {
+  const el = document.getElementById("detail");
+  el.classList.add("empty");
+  el.textContent = "";
+  const span = document.createElement("span");
+  span.append("Hover a blip for a preview. ", Object.assign(document.createElement("b"), { textContent: "Click" }), " any blip to open its full briefing.");
+  el.appendChild(span);
+}
+
+// ============================================================================
+// Full briefing
+// ============================================================================
+function openModal(i) {
+  STATE.modalIdx = i;
+  renderModal();
+  document.getElementById("modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  STATE.modalIdx = null;
+  document.getElementById("modal").classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+function modalStep(dir) {
+  if (STATE.modalIdx === null) return;
+  const visible = STATE.placed.map((b, idx) => ({ b, idx })).filter(x => isVisible(x.b));
+  if (!visible.length) return;
+  const pos = visible.findIndex(x => x.idx === STATE.modalIdx);
+  let next = pos + dir;
+  if (next < 0) next = visible.length - 1;
+  if (next >= visible.length) next = 0;
+  STATE.modalIdx = visible[next].idx;
+  renderModal();
+}
+
+const CANONICAL_MOVEMENTS = ["NEW", "MOVED IN", "MOVED OUT", "NO CHANGE"];
+
+function renderModal() {
+  const b = STATE.placed[STATE.modalIdx];
+
+  document.getElementById("m-num").textContent = b.num;
+
+  const title = document.getElementById("modal-title");
+  title.textContent = b.name;
+  const mark = editionMark(b);
+  if (mark) {
+    const badge = document.createElement("span");
+    badge.className = "edition-badge " + mark;
+    badge.textContent = (mark === "new" ? "New in edition " : "Updated in edition ") + RADAR.edition;
+    title.appendChild(badge);
+  }
+
+  const ringBadge = document.getElementById("m-ring");
+  ringBadge.textContent = b.ring;
+  ringBadge.style.background = ringColor(b.ring);
+  document.getElementById("m-quad").textContent = b.quadrant;
+
+  const conf = document.getElementById("m-conf");
+  conf.textContent = b.confidence ? b.confidence + " evidence" : "";
+  conf.className = "conf " + (b.confidence || "");
+  conf.hidden = !b.confidence;
+
+  setSection("m-what", b.what);
+  setSection("m-reasoning", b.reasoning);
+  setSection("m-risks", b.risks);
+
+  // Movement renders the canonical code as a pill and the freeform note below.
+  const movementEl = document.getElementById("m-movement");
+  movementEl.textContent = "";
+  const movementText = (b.movement || "").trim();
+  document.getElementById("m-movement-section").hidden = !movementText && !b.movementNote;
+  if (CANONICAL_MOVEMENTS.includes(movementText.toUpperCase())) {
+    const pill = document.createElement("span");
+    pill.className = "canon";
+    pill.textContent = movementText.toUpperCase();
+    movementEl.appendChild(pill);
+  } else if (movementText) {
+    movementEl.appendChild(document.createTextNode(movementText));
+  }
+  if (b.movementNote) {
+    const note = document.createElement("span");
+    note.className = "movement-note";
+    note.textContent = b.movementNote;
+    movementEl.appendChild(note);
+  }
+
+  const ev = document.getElementById("m-evidence");
+  ev.textContent = "";
+  const evidence = b.evidence || [];
+  document.getElementById("m-evidence-section").hidden = evidence.length === 0;
+  evidence.forEach(e => {
+    const item = document.createElement("div");
+    item.className = "ev-item";
+
+    const src = document.createElement("div");
+    src.className = "ev-src";
+    const kind = e.kind || "stated";
+    const tag = document.createElement("span");
+    tag.className = "ev-tag " + kind;
+    tag.textContent = kind.toUpperCase();
+    src.appendChild(tag);
+    if (e.source) { const s = document.createElement("span"); s.textContent = e.source; src.appendChild(s); }
+    if (e.path) { const p = document.createElement("span"); p.className = "ev-path"; p.textContent = e.path; src.appendChild(p); }
+    item.appendChild(src);
+
+    if (e.who) { const w = document.createElement("div"); w.className = "ev-who"; w.textContent = e.who; item.appendChild(w); }
+    if (e.quote) { const q = document.createElement("div"); q.className = "ev-quote"; q.textContent = "“" + e.quote + "”"; item.appendChild(q); }
+    if (e.note) { const n = document.createElement("div"); n.className = "ev-note"; n.textContent = e.note; item.appendChild(n); }
+
+    ev.appendChild(item);
+  });
+
+  const visible = STATE.placed.map((bx, idx) => ({ bx, idx })).filter(x => isVisible(x.bx));
+  const pos = visible.findIndex(x => x.idx === STATE.modalIdx);
+  document.getElementById("m-position").textContent = visible.length
+    ? `${pos + 1} of ${visible.length}${visible.length === STATE.placed.length ? "" : " (filtered)"}`
+    : "";
+
+  document.querySelectorAll("svg .blip").forEach(g => {
+    const idx = +g.dataset.i;
+    g.classList.toggle("highlight", idx === STATE.modalIdx);
+    g.classList.toggle("dim", idx !== STATE.modalIdx && !g.classList.contains("hidden"));
+  });
+  document.querySelectorAll("li[data-i]").forEach(li => li.classList.toggle("active", +li.dataset.i === STATE.modalIdx));
+}
+
+function setSection(id, value) {
+  document.getElementById(id).textContent = value || "";
+  document.getElementById(id + "-section").hidden = !value;
+}
+
+// ============================================================================
+// Tooltip
+// ============================================================================
+const tip = document.getElementById("tooltip");
+
+function showTooltip(e, b) {
+  tip.textContent = "";
+  const line1 = document.createElement("div");
+  const num = document.createElement("b");
+  num.textContent = b.num + ".";
+  line1.append(num, " " + b.name);
+  const line2 = document.createElement("div");
+  line2.className = "tt-ring";
+  line2.style.color = ringColor(b.ring);
+  line2.textContent = `${b.ring} · ${b.quadrant}`;
+  const line3 = document.createElement("div");
+  line3.className = "tt-hint";
+  line3.textContent = "Click for full briefing";
+  tip.append(line1, line2, line3);
+  tip.classList.add("show");
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const pad = 14;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  const rect = tip.getBoundingClientRect();
+  if (x + rect.width > window.innerWidth - 8) x = e.clientX - rect.width - pad;
+  if (y + rect.height > window.innerHeight - 8) y = e.clientY - rect.height - pad;
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+
+function hideTooltip() { tip.classList.remove("show"); }
+
+// ============================================================================
+// Filters, rings panel, keyboard
+// ============================================================================
+function initFilters() {
+  const pillRow = document.getElementById("ring-pills");
+  const infoBtn = document.getElementById("rings-info-btn");
+
+  RADAR.rings.forEach(r => {
+    STATE.ringsOn[r] = true;
+    const count = RADAR.blips.filter(b => b.ring === r).length;
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.className = "pill on";
+    pill.dataset.ring = r;
+    pill.style.background = ringColor(r);
+    const n = document.createElement("b");
+    n.textContent = count;
+    pill.append(n, " " + r);
+    pill.addEventListener("click", () => toggleRing(r));
+    pillRow.insertBefore(pill, infoBtn);
+  });
+
+  const qT = document.getElementById("quad-toggles");
+  RADAR.quadrants.forEach((q, idx) => {
+    STATE.quadsOn[q] = true;
+    const c = document.createElement("button");
+    c.type = "button";
+    c.className = "chip";
+    c.textContent = q;
+    c.style.borderLeft = `4px solid ${QUAD_COLORS[idx % QUAD_COLORS.length]}`;
+    c.addEventListener("click", () => {
+      STATE.quadsOn[q] = !STATE.quadsOn[q];
+      c.classList.toggle("off", !STATE.quadsOn[q]);
+      applyFilters();
+    });
+    qT.appendChild(c);
+  });
+
+  const search = document.getElementById("search");
+  const wrap = search.parentElement;
+  search.addEventListener("input", () => {
+    STATE.search = search.value.trim();
+    wrap.classList.toggle("has-value", !!STATE.search);
+    applyFilters();
+  });
+  document.getElementById("search-clear").addEventListener("click", () => {
+    search.value = ""; STATE.search = ""; wrap.classList.remove("has-value");
+    applyFilters(); search.focus();
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    RADAR.rings.forEach(r => STATE.ringsOn[r] = true);
+    RADAR.quadrants.forEach(q => STATE.quadsOn[q] = true);
+    STATE.search = ""; search.value = ""; wrap.classList.remove("has-value");
+    document.querySelectorAll(".pill").forEach(p => p.classList.add("on"));
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("off"));
+    applyFilters();
+  });
+}
+
+function toggleRing(r) {
+  STATE.ringsOn[r] = !STATE.ringsOn[r];
+  const pill = document.querySelector(`.pill[data-ring="${CSS.escape(r)}"]`);
+  if (pill) pill.classList.toggle("on", STATE.ringsOn[r]);
+  applyFilters();
+}
+
+function initModal() {
+  document.querySelectorAll("#modal [data-dismiss]").forEach(el => el.addEventListener("click", closeModal));
+  document.getElementById("m-prev").addEventListener("click", () => modalStep(-1));
+  document.getElementById("m-next").addEventListener("click", () => modalStep(+1));
+}
+
+// The rings panel is optional: with no ringMeanings in the data there is
+// nothing honest to show, so the button stays hidden.
+function initRingsPanel() {
+  const meanings = RADAR.ringMeanings || [];
+  if (!meanings.length) return;
+
+  const cards = document.getElementById("ring-cards");
+  meanings.forEach(m => {
+    const color = ringColor(m.ring);
+    const card = document.createElement("div");
+    card.className = "ring-card";
+    card.style.background = rgba(color, 0.08);
+    card.style.borderColor = color;
+
+    const left = document.createElement("div");
+    left.className = "ring-tag-wrap";
+    const tag = document.createElement("span");
+    tag.className = "ring-tag";
+    tag.style.background = color;
+    tag.textContent = m.ring;
+    left.appendChild(tag);
+    if (m.tagline) { const t = document.createElement("span"); t.className = "ring-tagline"; t.textContent = m.tagline; left.appendChild(t); }
+    if (m.endorsed) {
+      const e = document.createElement("span");
+      e.className = "endorsed";
+      e.style.color = color;
+      e.style.border = "1px solid " + color;
+      e.textContent = m.endorsed;
+      left.appendChild(e);
+    }
+
+    const right = document.createElement("div");
+    if (m.headline) { const h = document.createElement("h4"); h.textContent = m.headline; right.appendChild(h); }
+    if (m.body) { const p = document.createElement("p"); p.textContent = m.body; right.appendChild(p); }
+    if (m.action) {
+      const a = document.createElement("div");
+      a.className = "means";
+      const b = document.createElement("b");
+      b.textContent = "What you do: ";
+      a.append(b, m.action);
+      right.appendChild(a);
+    }
+
+    card.append(left, right);
+    cards.appendChild(card);
+  });
+
+  const btn = document.getElementById("rings-info-btn");
+  btn.hidden = false;
+  btn.addEventListener("click", () => {
+    document.getElementById("rings-modal").classList.add("open");
+    document.body.style.overflow = "hidden";
+    STATE.ringsModalOpen = true;
+  });
+  document.querySelectorAll("#rings-modal [data-dismiss-rings]").forEach(el => el.addEventListener("click", closeRingsPanel));
+}
+
+function closeRingsPanel() {
+  document.getElementById("rings-modal").classList.remove("open");
+  if (STATE.modalIdx === null) document.body.style.overflow = "";
+  STATE.ringsModalOpen = false;
+}
+
+function initKeyboard() {
+  document.addEventListener("keydown", e => {
+    if (STATE.ringsModalOpen) {
+      if (e.key === "Escape") closeRingsPanel();
+      return;
+    }
+    if (STATE.modalIdx !== null) {
+      if (e.key === "Escape") closeModal();
+      else if (e.key === "ArrowRight") modalStep(+1);
+      else if (e.key === "ArrowLeft") modalStep(-1);
+      return;
+    }
+
+    const inInput = e.target.tagName === "INPUT";
+    if (e.key === "Escape") {
+      const s = document.getElementById("search");
+      if (s.value) { s.value = ""; STATE.search = ""; s.parentElement.classList.remove("has-value"); applyFilters(); }
+      return;
+    }
+    if (inInput) return;
+    if (e.key === "/") { e.preventDefault(); document.getElementById("search").focus(); return; }
+
+    // Digit keys toggle rings in declared order, however many there are.
+    const digit = parseInt(e.key, 10);
+    if (digit >= 1 && digit <= RADAR.rings.length) { toggleRing(RADAR.rings[digit - 1]); return; }
+    if (e.key === "p" || e.key === "P") window.print();
+  });
+}
+
+// ============================================================================
+// Bootstrap
+// ============================================================================
+function setStatus(kind, nodes) {
+  const bar = document.getElementById("status");
+  bar.className = "status " + kind;
+  bar.textContent = "";
+  nodes.forEach(n => bar.append(n));
+}
+
+function el(tag, text, className) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (className) e.className = className;
+  return e;
+}
+
+function validate(r) {
+  if (!r || typeof r !== "object") return "radar.json is not an object";
+  for (const key of ["quadrants", "rings", "blips"]) {
+    if (!Array.isArray(r[key])) return `radar.json is missing the "${key}" array`;
+  }
+  if (r.rings.length < 2) return "radar.json needs at least 2 rings";
+  if (r.quadrants.length < 2) return "radar.json needs at least 2 quadrants";
+  const rings = new Set(r.rings), quads = new Set(r.quadrants);
+  for (const b of r.blips) {
+    if (!rings.has(b.ring)) return `blip "${b.name}" has ring "${b.ring}", which is not in the rings list`;
+    if (!quads.has(b.quadrant)) return `blip "${b.name}" has quadrant "${b.quadrant}", which is not in the quadrants list`;
+  }
+  return null;
+}
+
+async function loadRadar() {
+  setStatus("loading", [document.createTextNode("Loading radar data…")]);
+  try {
+    const res = await fetch("data/radar.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching data/radar.json`);
+    RADAR = await res.json();
+
+    const problem = validate(RADAR);
+    if (problem) throw new Error(problem);
+
+    RADAR.edition = RADAR.edition || 1;
+
+    document.title = RADAR.title ? `${RADAR.title} — Edition ${RADAR.edition}` : "Tech Radar";
+    document.getElementById("radar-title").textContent = RADAR.title || "Tech Radar";
+    document.getElementById("radar-byline").textContent =
+      [RADAR.author && "Author: " + RADAR.author, "Edition " + RADAR.edition, RADAR.date].filter(Boolean).join(" · ");
+
+    buildGeometry();
+    draw();
+    renderSide();
+    initFilters();
+    initModal();
+    initRingsPanel();
+    initKeyboard();
+    applyFilters();
+
+    const nodes = [
+      el("b", String(RADAR.blips.length)),
+      document.createTextNode(` blips · ${RADAR.quadrants.length} quadrants · ${RADAR.rings.length} rings · edition ${RADAR.edition}`)
+    ];
+    if (RADAR.edition > 1) {
+      const cur = RADAR.edition;
+      const isNew = b => (b.editionAdded || 1) === cur;
+      const isUpd = b => !isNew(b) && (b.editionUpdated || b.editionAdded || 1) === cur;
+      const n = RADAR.blips.filter(isNew).length;
+      const u = RADAR.blips.filter(isUpd).length;
+      if (n || u) {
+        nodes.push(document.createTextNode(" · "));
+        if (n) nodes.push(el("span", `${n} NEW`, "badge new"), document.createTextNode(" "));
+        if (u) nodes.push(el("span", `${u} UPDATED`, "badge updated"));
+      }
+    }
+    setStatus("ok", nodes);
+  } catch (err) {
+    const detail = (err && err.message) || String(err);
+    setStatus("err", [
+      el("b", "Could not load data/radar.json."),
+      document.createTextNode(" " + detail + " "),
+      el("br"),
+      document.createTextNode("Browsers block fetch() on file:// URLs — serve the directory over HTTP: "),
+      el("code", "techradar serve"),
+      document.createTextNode(", then open http://localhost:8080/")
+    ]);
+    console.error(err);
+  }
+}
+
+loadRadar();
+</script>
+</body>
+</html>

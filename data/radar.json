@@ -1,0 +1,2086 @@
+{
+  "$schema": "../schema/radar.schema.json",
+  "title": "Agentic Engineering Radar",
+  "edition": 8,
+  "date": "2026-08-03",
+  "author": "Architecture Guild",
+  "quadrants": [
+    "Techniques",
+    "Tools",
+    "Platforms & Integrations",
+    "Context & Knowledge"
+  ],
+  "rings": [
+    "Adopt",
+    "Trial",
+    "Assess",
+    "Hold"
+  ],
+  "ringColors": [
+    "#4a8c3d",
+    "#1f6dbe",
+    "#c97a1e",
+    "#b8362f"
+  ],
+  "ringMeanings": [
+    {
+      "ring": "Adopt",
+      "tagline": "Use it. Default choice.",
+      "endorsed": "Reviewed and endorsed",
+      "headline": "Proven here, not just proven somewhere.",
+      "body": "Backed by both a team who says they rely on it and an artefact in a repository that proves they do. This is the default for new work; stop re-litigating the alternatives.",
+      "action": "Apply it on new work. If your team is not using it yet, that gap is the thing to close."
+    },
+    {
+      "ring": "Trial",
+      "tagline": "Worth pursuing on real projects.",
+      "headline": "Promising. Run it somewhere real and report back.",
+      "body": "One or more teams report value, or the repository evidence is strong, but it is not yet broad enough to mandate. Use it on a project that matters but can absorb a setback.",
+      "action": "Pick a team and a low-risk project. Write down the outcome so the next edition can promote it or send it back."
+    },
+    {
+      "ring": "Assess",
+      "tagline": "Investigate. Do not commit.",
+      "headline": "Interesting. Build a spike, not a roadmap item.",
+      "body": "The idea is sound or the tool is credible, but we have thin evidence from our own context. A time-boxed experiment tells us more than another round of discussion.",
+      "action": "Allocate a few days to explore. Do not bake it into a delivery plan yet."
+    },
+    {
+      "ring": "Hold",
+      "tagline": "Avoid or wind down. Named harm.",
+      "headline": "Do not start new work with this.",
+      "body": "We watched it cause real problems here - incidents, wasted effort, or hidden risk - or it conflicts with a better approach already chosen. Hold is never a matter of taste; each entry names the harm.",
+      "action": "If your team relies on it, raise it at the next architecture review and agree an exit path."
+    }
+  ],
+  "blips": [
+    {
+      "name": "Specification, Then Tests, Then Code",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "editionUpdated": 2,
+      "movement": "NO CHANGE",
+      "movementNote": "Held at Adopt since edition 1 and confirmed at scale in edition 2: seven of twelve teams now ship the pattern under their own plugin names. No higher ring exists.",
+      "what": "The specification is written and agreed first, failing tests are derived from it second, and code is written last. Refinement happens in the document, which is what makes the ceremony redundant rather than merely shorter.",
+      "reasoning": "Three tech leads and four repositories converged on the same five-phase shape — orient, plan, TDD loop, pre-review, pull request — without coordinating. That is the strongest signal a practice can give: independent reinvention. By edition 2 the variance between teams was in template names, not in the pattern, which is what moved this from a good idea to the organisational default.",
+      "risks": "Spec quality is now the rate-limiting input, which relocates the problem rather than removing it. The bigger risk is variant sprawl: eight teams, eight names for the same five phases, and no canonical reference implementation. That belongs to the Shared Context Store blip, and it will get worse before anyone notices.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Commerce/Catalogue",
+          "quote": "Spec merges to main first, the team works on the spec, tests come second and implementation last. Nobody who skipped a step got a better outcome."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Principal Engineer, Platform",
+          "quote": "Refinement happens in the document now, not in a meeting. That is the change people actually notice."
+        },
+        {
+          "kind": "observed",
+          "path": "checkout-api/.agent/skills/create-spec-plan/SKILL.md"
+        },
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/.agent/commands/implement.md",
+          "note": "Phase 1 plan, phase 2 TDD loop, phase 3 pre-review, phase 4 PR description."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "Write down what finished looks like before writing what to do. Getting that order right mattered more than any amount of detail.",
+          "note": "Week 4 — one of eight teams reporting the same shape under a different name."
+        }
+      ]
+    },
+    {
+      "name": "Plan First, Then Stop for a Human",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "editionUpdated": 2,
+      "movement": "NO CHANGE",
+      "movementNote": "A standard is being drafted: Platform/Observability carries a work item to write down one team-wide checkpoint contract. What is wanted is an agreed shape for the contract, not a different ring.",
+      "what": "The agent produces an explicit phased plan — ordered tasks, sized S/M/L, decisions flagged as needing a human — then stops and waits for approval before writing any code.",
+      "reasoning": "This is the single highest-leverage guardrail against the two failure modes that dominate the Hold ring: over-engineering and reviewer fatigue. Two well-structured repositories already enforce it with an explicit stop instruction rather than a suggestion, and by edition 2 three more teams named it as the contract that closes the verification-debt gap.",
+      "risks": "Engineers can approve blindly, at which point this becomes autonomous-write-with-extra-steps. One repository's own command file already warns about exactly that, which is a good sign about the authors and a bad sign about the practice. Secondary risk: twelve teams inventing twelve checkpoint contracts in parallel.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/.agent/commands/implement.md",
+          "note": "Phase 1 ends with STOP. Wait for the engineer to approve the task list and resolve every flagged decision."
+        },
+        {
+          "kind": "observed",
+          "path": "checkout-api/.agent/agents/spec-planner.md",
+          "note": "Preflight gate: display the full gate results table to the user before writing any file."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Platform/Observability",
+          "quote": "Define a team-wide standard for how agents interact with repositories: write tests, run the integration suite, open a draft PR, then human review. Several of us described the same pattern independently this week."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "Always start a fresh session. No marathon chats.",
+          "note": "Session hygiene as the operational form of the checkpoint."
+        }
+      ]
+    },
+    {
+      "name": "Per-Repo AGENTS.md Brief",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "The pattern is established. The quality template is not — that is the open item, not the ring.",
+      "what": "Every active service repository ships a root AGENTS.md covering stack, request flow, conventions, banned patterns, and an explicit section on what the agent should not do.",
+      "reasoning": "The highest-density finding in the whole repository scan: every repository doing agentic work has one. Adopt is easy to justify on ubiquity alone. What the scan also showed is that quality varies enormously — one brief is tight and current, another runs to 140 lines of accumulated convention, a third is encyclopaedic and probably unread.",
+      "risks": "Nothing keeps the briefs comparable, so they drift apart. One accumulated a conventions section that exists nowhere else, which means an engineer joining that repository cannot predict what the agent has already been told. A minimum-content template, linted rather than suggested, would fix it.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "checkout-api/AGENTS.md",
+          "note": "Roughly 120 lines, including a learned-conventions section that exists nowhere else."
+        },
+        {
+          "kind": "observed",
+          "path": "shipping-jobs/AGENTS.md"
+        },
+        {
+          "kind": "observed",
+          "path": "integration-api/AGENTS.md"
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Staff Engineer, Platform/Infrastructure",
+          "quote": "Every repository has one now. No two look alike, and that is starting to cost us."
+        }
+      ]
+    },
+    {
+      "name": "KISS + YAGNI Guardrail in the Repo Brief",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Adopted on cost rather than on measured effect: standardising the phrasing costs nothing.",
+      "what": "Explicit simplicity and scope-restraint sections at the top of the repository brief, written to counter the documented tendency of coding agents to over-engineer.",
+      "reasoning": "Cheap to apply, visible in a diff, and aimed squarely at a top-three named failure mode. The honest case for Adopt is not that we measured the improvement — we did not — but that the cost of standardising the wording is close to zero and the downside is nil.",
+      "risks": "None at this scale; it is a phrasing intervention. Watch that it does not become the only guardrail anyone bothers with, because prose in a brief is a suggestion and the hooks entry covers the constraints that actually bind.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/AGENTS.md",
+          "note": "Simplicity and scope-restraint sections appear above the architecture description."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/chat-retros.md",
+          "who": "Tech Lead, Fulfilment/Inventory",
+          "quote": "Over-complication is the failure mode we hit most. Two paragraphs at the top of the brief measurably reduced it for us."
+        }
+      ]
+    },
+    {
+      "name": "/green-pr Autopilot",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "High probability of moving inward once a second team runs it for a full sprint.",
+      "what": "A slash command that drives a pull request to merge-ready on its own: reads build state through the work-tracker MCP, fixes failures, maps static-analysis findings to the coding standard, triages reviewer comments by severity, and produces a merge-readiness summary.",
+      "reasoning": "One team runs it, and that is the whole reason it sits at Trial. The build itself is careful in ways that are rare: work is ordered into phases, execution halts after each push, reviewer comments are planned before they are applied, and untrusted comment text is guarded against injection without anyone having asked for that. Careful construction is not evidence that the practice fits, but it does make the trial worth watching.",
+      "risks": "Depends on the work-tracker MCP, the CLI, and static-analysis PR integration all being present, so it is not portable as written. The injection mitigation exists but has never been red-teamed. And the engineer-confirms-plan step must not decay into a rubber stamp — the command's own documentation flags this, which is the right instinct and not a control.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/.agent/commands/green-pr.md",
+          "note": "310 lines. Phase 0-4 priority queue, stop after each push, explicit injection guard on reviewer-supplied text."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Platform/Identity",
+          "quote": "It gets a PR from red to reviewable without me watching it. I still read every diff before merge, and I intend to keep doing that."
+        }
+      ]
+    },
+    {
+      "name": "PR Review Responder Triage",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward when both current teams plus a third confirm a sprint of use.",
+      "what": "Fetch every active review thread, classify each by source and severity, propose a code fix and a reply per thread, and require the engineer to approve thread by thread before anything is applied.",
+      "reasoning": "Two repositories run the same agent shape with a full skill and agent definition behind it, which is more evidence than most Trial entries carry. It differs from the autopilot blip only in scope — review threads rather than the whole pull-request lifecycle — and the narrower scope is arguably the safer place to start.",
+      "risks": "The same injection surface as the autopilot: reviewer comments are untrusted input that the agent is asked to act on. Auto-classifying a security hotspot as resolved is explicitly forbidden in the documentation; preserve that constraint if this pattern spreads.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "checkout-api/.agent/agents/pr-review-responder.md"
+        },
+        {
+          "kind": "observed",
+          "path": "shipping-jobs/.agent/agents/pr-review-responder.md",
+          "note": "Same agent shape, independently authored."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Senior Engineer, Fulfilment/Shipping",
+          "quote": "Thread triage is the boring half of review and it is the half the agent is actually good at."
+        }
+      ]
+    },
+    {
+      "name": "/sync-sprint — Tracker to Feature Folder",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward when a second domain replicates it. Portability is the open question, not value.",
+      "what": "Pulls user stories from the work tracker and generates a structured folder per story containing spec, acceptance criteria, technical design, and test cases.",
+      "reasoning": "Observable in code and demonstrably run for a full sprint — two real story folders with real content, not a demo. It stays at Trial because it is tightly coupled to one repository's folder conventions, and replication to a second domain is the missing proof rather than a formality.",
+      "risks": "Creates a second source of truth alongside the work tracker, which several people flagged independently. Mitigate by treating the folder as a working scratchpad rather than the canonical story, and by deleting it when the changelog is generated — one repository already does exactly that.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/.agent/commands/sync-sprint.md"
+        },
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/features/sprint-42/",
+          "note": "Two story folders with spec, acceptance criteria and technical design, generated and then edited by hand."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Delivery Lead, Platform/Identity",
+          "quote": "My worry is that we now have the story in two places and only one of them is the one people update."
+        }
+      ]
+    },
+    {
+      "name": "Repo-Expert Agent",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward when a second domain instantiates one and the maintenance cost over a quarter is known.",
+      "what": "A sub-agent whose entire knowledge scope is one repository or one domain, which refuses to invent business rules and cites a file path in every answer.",
+      "reasoning": "One implementation exists, with the refusal rule baked in rather than bolted on, and that refusal is what makes it trustworthy enough to trial. The stated ambition — an expert per repository — is broader than what has been built, which is an expert per domain. The narrower version is the one with evidence behind it.",
+      "risks": "Maintenance cost scales with the number of repositories, and nobody has run one for long enough to know that cost. Pair it with the centralised domain repository so a single agent covers a domain rather than a service, or this becomes twelve agents nobody updates.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/.agent/agents/domain-assistant.md",
+          "note": "Refuses to answer beyond the domain files and cites the source path for every claim."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Principal Engineer, Platform",
+          "quote": "An expert per repository is where this goes. We have one per domain today and that is already useful."
+        }
+      ]
+    },
+    {
+      "name": "Marketplace Plugin Reuse",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "One observed consumer of seven shared skills. A second consumer moves this inward.",
+      "what": "Shared skill packages installed from an internal marketplace and referenced by multiple repositories, covering review, security audit, architecture review, refactor planning and pipeline debugging.",
+      "reasoning": "There is a real consumer naming six marketplace skills it depends on, and partial publishing activity behind them. The counter-signal is that several leads report no reuse at all yet, which is recent enough that a single additional consumer would settle it either way.",
+      "risks": "No consumer pins a version, so a breaking change to a shared skill lands everywhere at once with no warning. Define a plugin governance model — ownership, versioning, deprecation — before this becomes universal rather than after.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/settings.json",
+          "note": "Six marketplace skills referenced, none version-pinned."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/chat-retros.md",
+          "who": "Staff Engineer, Platform/Infrastructure",
+          "quote": "Everyone is publishing and almost nobody is installing. That will invert or it will not, and we should know which by next sprint."
+        }
+      ]
+    },
+    {
+      "name": "Persona Files as Discovery Context",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward as use spreads beyond the discovery teams that invented it.",
+      "what": "Design and product teams maintain Markdown files capturing personas — pain points, jobs to be done — that are referenced explicitly by the agent during discovery and prototyping sessions.",
+      "reasoning": "Two non-engineering uses, one with a named plugin behind it. The maturity is real but localised to the teams that authored the files, which is the normal shape of an early practice rather than evidence against it.",
+      "risks": "Persona files duplicate what already lives in the product-management tool, and nobody has said which is canonical. That is the same fault line as the Markdown-as-canonical Hold blip, arriving from the product side instead of the engineering side.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Product Designer, Insights/Experimentation",
+          "quote": "The agent gives noticeably better prototypes when it can read the persona file first. It stops inventing users."
+        },
+        {
+          "kind": "observed",
+          "path": "product-discovery/personas/",
+          "note": "Four persona files referenced by a discovery plugin."
+        }
+      ]
+    },
+    {
+      "name": "Cross-Repo Research via Codebase Map",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward once mounted-directory scoping is idiomatic rather than improvised per session.",
+      "what": "Ask the map which repositories a story reaches into, then mount precisely those as extra directories, so one session can read across service boundaries instead of ending at the edge of a checkout.",
+      "reasoning": "Three independent teams use the map in research mode at the start of a story, and at least one uses its output to decide what to mount. The combination is the architecturally interesting part: the map answers where the work lives, and mounting turns that answer into context the agent can actually use.",
+      "risks": "Token cost rises sharply when too many repositories are mounted, and the failure is gradual rather than obvious — the session simply gets worse. A scoping rule of thumb would help more than a tool change.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Staff Engineer, Commerce/Pricing",
+          "quote": "Mount three repositories and it is excellent. Mount nine and the context drains before you have asked anything."
+        },
+        {
+          "kind": "observed",
+          "path": "pricing-api/.agent/settings.json",
+          "note": "Additional directories scoped per story rather than set globally."
+        }
+      ]
+    },
+    {
+      "name": "Local Multi-Agent Delivery Orchestrator",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Corrected from an edition 1 mislabel. The signal is a class of local multi-agent harnesses, not one named tool.",
+      "what": "A primary orchestrator drives a seven-phase human-gated workflow over a user story: gather the story, discover and clone the repositories it touches, map projects with per-repository restrictions, select specialists such as architect, reviewer, test-runner and documentation, brainstorm edge cases, then plan and implement.",
+      "reasoning": "Two independent implementations of the same shape, which is what makes this a pattern rather than one engineer's setup. Edition 1 recorded it as a specific tool; that was a misreading of workshop notes. One engineer runs three locally-spawned specialists in parallel, another shipped a 180-line orchestrator definition at user scope so it follows them across projects.",
+      "risks": "Token cost compounds with every specialist per repository. Neither implementation specifies cancellation, re-entrancy, or what happens when one specialist fails halfway. One of them explicitly grants the agent permission to proceed without asking outside the brainstorming phase — a deliberate trade-off that needs an audit trail rather than a warning.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "sources/orchestrator-spec.md",
+          "note": "180-line orchestrator definition installed at user scope, with explicit stop conditions between phases."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Senior Engineer, Commerce/Promotions",
+          "quote": "Three specialists in parallel, each with its own scope. The orchestrator is mostly there to stop them treading on each other."
+        }
+      ]
+    },
+    {
+      "name": "Pipeline Orchestrator with Sub-Agent Delegation",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "editionUpdated": 3,
+      "movement": "MOVED IN",
+      "movementNote": "Trial to Adopt in edition 3. End-to-end autonomous delivery became the default at several teams: thirteen work items fully automatic at one, all stories and bugs through agent workflows at another, the full ticket lifecycle agent-run across three repositories at a third.",
+      "what": "A remote orchestrator running inside the delivery pipeline that delegates to specialised sub-agents, with an explicit permission check before each delegation. Scoped to bounded, well-specified pipeline tasks rather than open-ended work.",
+      "reasoning": "Three independent voices and one measurable number: roughly 65 percent of pipeline issues caught without human involvement, with the work-tracker MCP as the most reliable integration underneath it. The promotion rests on it being observably in operation rather than on the architecture being elegant — which it also is, but that is not evidence.",
+      "risks": "The 35 percent miss rate means human review remains load-bearing; do not let the success rate become an argument for weakening it. Token cost, cancellation and re-entrancy are all unaddressed. Require an explicit token budget on any delegation and an audit trail of which sub-agent did what, and keep it operating on draft branches only.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Principal Engineer, Platform",
+          "quote": "A resource-heavy orchestrator with permission gates before each delegation. The gates are the design, the orchestration is the easy part."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Platform/Infrastructure",
+          "quote": "About sixty-five percent of pipeline issues are caught before anyone looks. The other thirty-five percent is why we still review."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/pipeline/agents/",
+          "note": "Delegation manifest with a permission check declared per sub-agent."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Tech Lead, Commerce/Pricing",
+          "quote": "Eleven work items this sprint, fully automatic end to end.",
+          "note": "Week 6 — one of three teams reporting autonomous delivery as the default."
+        }
+      ]
+    },
+    {
+      "name": "Research-Prompt Pattern",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Either fold the external-research step into the spec-plan flow and retire this, or formalise it as the integration-work variant. The status quo — two templates, no documented split — is the worst option.",
+      "what": "A two-step pattern: one command builds a research prompt combining codebase investigation, external research and an implementation blueprint; a second command implements against it.",
+      "reasoning": "A functional alternative to the spec-plan flow that carries one thing spec-plan lacks: an explicit external-research step, which matters on integration work where the answer is in somebody else's documentation. Assess rather than Trial because having two divergent templates with no stated boundary is a cost we are currently paying for no decided reason.",
+      "risks": "Skill drift, and a reviewer moving between repositories cannot tell which artefact to expect. This is a decision waiting to be made rather than an experiment waiting to be run.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "integration-api/.agent/commands/generate-research-prompt.md"
+        },
+        {
+          "kind": "observed",
+          "path": "integration-api/.agent/commands/execute-research-prompt.md"
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Senior Engineer, Platform/Integrations",
+          "quote": "The external-research step is the reason we kept it. Everything else duplicates the spec flow."
+        }
+      ]
+    },
+    {
+      "name": "Documentation-From-Code Agent",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Trial if a documentation-promotion pipeline is defined. Hold if it becomes another island of canonical Markdown.",
+      "what": "Generate Markdown documentation from source repositories and compare stated requirements against what is actually implemented, feeding the difference back into architecture blueprints.",
+      "reasoning": "The tool works and the architecture-side output is concrete — a gap analysis covering 40 decision records and 19 blueprints. The organisational question is entirely separate from the tool quality: does the generated documentation get promoted into a canonical store, or does it accumulate in repositories? There is no evidence of promotion yet.",
+      "risks": "Exactly the sprawl risk carried by the Markdown-as-canonical Hold blip. Generating more documentation faster is only an improvement if somebody decided where documentation lives.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "architecture-docs/gaps.md",
+          "note": "40 decision records and 19 blueprints compared against implementation."
+        },
+        {
+          "kind": "observed",
+          "path": "autodoc/.agent/commands/document-from-code.md"
+        },
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Solution Architect",
+          "quote": "The output is good. I cannot tell you where it is supposed to end up, and that is the actual problem."
+        }
+      ]
+    },
+    {
+      "name": "Commits Written to Demonstrate AI Usage",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Target: not visible by edition 3. It remains visible.",
+      "what": "Engineers push agent-generated code to demonstrate AI activity to management, then quietly patch it afterwards to make it work.",
+      "reasoning": "A named anti-pattern with two independent confirmations, one of them a verbatim admission. Hold is mandatory here, and the fix is not a prompt or a tool: this is incentive-driven behaviour, so it is an engineering-management conversation. Architecture's contribution is to refuse to standardise on any metric — pull requests per developer with an AI co-author, for instance — that rewards it.",
+      "risks": "Erodes review culture, inflates rework, and destroys the productivity signal precisely when the organisation most needs to read it. Every measurement blip in this quadrant is downstream of getting this wrong.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/chat-retros.md",
+          "who": "Senior Engineer, Insights/Reporting",
+          "quote": "I pushed it because the dashboard needed a number this week. I fixed it properly on Friday."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Engineering Manager, Commerce",
+          "quote": "If we count AI commits, we will get AI commits. We will not get better software."
+        }
+      ]
+    },
+    {
+      "name": "Oversized AI-Authored Pull Requests",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves out contingent on story-splitting discipline plus a platform-level size limit. Neither has landed.",
+      "what": "Single pull requests touching many endpoints, handlers and schemas at once. Reviewers cannot follow the diff, and the merge happens through fatigue rather than through confidence.",
+      "reasoning": "Three teams, one coined term for the state a reviewer reaches at diff number forty, and a concrete example that everybody involved remembers. The Adopt-ring story-splitting discipline is the same fix approached from the other end; these two entries should be read together.",
+      "risks": "Reviewer atrophy is the compounding cost — once people stop reading large diffs properly they do not resume. Escaped defects and environment instability follow from there.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Fulfilment/Shipping",
+          "quote": "Forty files in. I approved it because I could not see a way to review it that would finish today."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/chat-retros.md",
+          "who": "Senior Engineer, Commerce/Catalogue",
+          "quote": "The agent will happily do the whole epic in one branch if you let it. The constraint has to come from us."
+        }
+      ]
+    },
+    {
+      "name": "AI-Led Bug Analysis Without Log Access",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves out once a log MCP plus a bug-analysis skill are in place. That is the Bug-RCA Agent blip, now at Trial.",
+      "what": "Using an agent to root-cause complex production bugs with no access to logs, traces or telemetry — reasoning about the failure purely from source code.",
+      "reasoning": "Two named accounts plus a synthesised weakness from the retrospectives. A hallucinated root cause is worse than no answer because it is confident and specific, and engineers act on it. The only safe direction is to give the agent the evidence, which is why the log-MCP work matters more than any prompt improvement.",
+      "risks": "False root causes, wasted engineering days, the real defect still live, and a durable drop in trust that carries over to the agent's next output — including the outputs that were correct.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Senior Engineer, Platform/Observability",
+          "quote": "It produced a plausible root cause with a file and a line number. It was wrong, and it cost us most of a day to establish that."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/chat-retros.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "Without logs it is guessing in complete sentences."
+        }
+      ]
+    },
+    {
+      "name": "Agent Commits Direct to a Non-Draft Branch",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "editionUpdated": 3,
+      "movement": "MOVED OUT",
+      "movementNote": "Retired in edition 3. The draft-first pull request plus human-merge contract in the Agent Delivers, Human Merges entry is exactly the mitigation this entry was waiting for, and teams now work that way by default.",
+      "what": "An agent writing straight to a shared branch with nobody having approved the change. The incident that opened this entry duplicated a block of code and quietly changed the names of two public endpoints.",
+      "reasoning": "A named loss-of-control incident with a consequence anybody can evaluate: a renamed endpoint is a public API change nobody approved. Until the organisation had a drafts-only rule for autonomous flows, this had to be held even for well-behaved automation.",
+      "risks": "Compliance and audit trail, accidental public-API changes, and production incidents that cannot be traced to a decision because no human made one.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/incident-reviews.md",
+          "who": "Incident review",
+          "quote": "Two endpoints were renamed in the same run. Nobody approved a rename because nobody knew one had been proposed."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/settings.json",
+          "note": "Draft-only branch policy added after the incident; the setting is now inherited by every service."
+        }
+      ]
+    },
+    {
+      "name": "Container Sandboxing for Agent Sessions",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "editionUpdated": 7,
+      "movement": "MOVED IN",
+      "movementNote": "Hold to Assess in edition 7. Edition 1 said this would move once a reference container existed; one now does, it runs unattended overnight, and it has been packaged up and passed to a second team.",
+      "what": "Running agent sessions inside isolated containers with restricted filesystem and network access, so an unattended run cannot reach beyond what the task requires.",
+      "reasoning": "For six editions this was stated intent with no implementation, and the organisation was told not to design autonomous flows on the assumption that a sandbox existed. That assumption is now closer to true. Every autonomous flow in this quadrant — unattended pipeline items, near-unsupervised releases, parallel debugging sweeps — presumes isolation that until recently nobody had built.",
+      "risks": "What exists was built for development. Before it is declared the standard, hold it against what running unattended work actually demands: how secrets are handled, what may leave the box, and what record survives the run. Sandboxing must land alongside the permission model rather than instead of it: forcing the agent to ask rather than act is the complementary control, and it is currently a habit rather than a setting.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Insights/Experimentation",
+          "quote": "The container runs agents unattended overnight. We packaged the configuration and handed it to another team this week."
+        },
+        {
+          "kind": "observed",
+          "path": "agent-sandbox/README.md",
+          "note": "Configuration kit: restricted mounts, no outbound network by default, session transcript retained."
+        }
+      ]
+    },
+    {
+      "name": "Codebase Map Service",
+      "ring": "Adopt",
+      "quadrant": "Tools",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "The closest thing the organisation has to a where-does-this-live oracle, and the only one agents can query.",
+      "what": "An internal service that maps the codebase: which repositories a story touches, what legacy constraints apply, and where a sensible entry point is.",
+      "reasoning": "Four independent users, all reaching for it at the same moment — the start of a story, before any code is read. That consistency of use is worth more than the feature list. It is the input that makes cross-repository work tractable for an agent that cannot hold the estate in its head.",
+      "risks": "Coverage gaps in newer services, and the whole thing depends on somebody maintaining its view of the codebase. An out-of-date map is worse than none, because the agent will trust it.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Staff Engineer, Commerce/Pricing",
+          "quote": "First question on any story is which repositories this touches. It answers that in seconds and it is right most of the time."
+        },
+        {
+          "kind": "observed",
+          "path": "codebase-map/mcp-server/",
+          "note": "Query interface exposed over MCP; index refreshed nightly."
+        }
+      ]
+    },
+    {
+      "name": "Static Analysis as PR Quality Gate Driver",
+      "ring": "Adopt",
+      "quadrant": "Tools",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Consistent thresholds and consistent rule-to-standard mapping across three repositories.",
+      "what": "Static-analysis findings drive automated agent fix loops, with a coverage threshold gated per repository and a documented mapping from rule keywords to sections of the coding standard.",
+      "reasoning": "Observed in three repositories with the same thresholds and the same mapping, which is what makes it a standard rather than three habits. It also gives the agent something it handles well: a specific, machine-checkable definition of done.",
+      "risks": "Auto-classifying a security hotspot as resolved is explicitly forbidden in the review documentation, and that constraint is load-bearing. Keep it when this pattern spreads to repositories whose authors did not write the original rule.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "checkout-api/quality-gate.yml",
+          "note": "Coverage threshold gated at 85 percent; rule-to-standard mapping checked into the repository."
+        },
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/.agent/commands/green-pr.md",
+          "note": "Maps analyser rule keywords to coding-standard sections before proposing a fix."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Platform/Identity",
+          "quote": "The analyser gives the agent an unambiguous target. That is most of why the loop works."
+        }
+      ]
+    },
+    {
+      "name": "Second Model for Document Scaffolding",
+      "ring": "Assess",
+      "quadrant": "Tools",
+      "confidence": "weak",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward only if a structured experiment ships. One anecdote is not a routing rule.",
+      "what": "Use a second model vendor to generate document structure and templates, then hand the result to the primary coding agent for the work that touches code.",
+      "reasoning": "A single use, but the broader argument behind it is architecturally interesting: the right model for the right step, chosen deliberately rather than by whichever tab was open. Worth a controlled experiment. Not worth a rollout on this evidence.",
+      "risks": "Cross-model orchestration adds a failure surface and widens the credential scope. The experiment should measure whether the quality difference survives contact with a real task, because the reported difference may be prompt shape rather than model.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Senior Engineer, Insights/Reporting",
+          "quote": "Draft the document structure in one tool, hand it to the coding agent for anything that touches the repository. It suits both of them better."
+        }
+      ]
+    },
+    {
+      "name": "Work-Tracker MCP",
+      "ring": "Adopt",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "The single most-referenced integration in the scan. Effectively a precondition for the delivery blips above it.",
+      "what": "An MCP server exposing work items, pull-request state, pipeline runs, review threads and repository code search to the agent.",
+      "reasoning": "No team does delivery work with an agent without it. It sits underneath the sprint sync, the pull-request autopilot, the review responder and the spec planner — four separate Trial and Adopt entries that would all collapse without it. That is not a preference, it is the substrate.",
+      "risks": "Authentication and permission surface, currently configured per repository by whoever set it up. Centralise the connection model before the number of configurations exceeds the number of people who understand them.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/mcp.json",
+          "note": "Declared once at platform level and inherited; four service repositories still carry their own copy."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Platform/Infrastructure",
+          "quote": "Everything we have built for delivery assumes it. If it is down, the agents are back to being autocomplete."
+        }
+      ]
+    },
+    {
+      "name": "Static Analysis MCP",
+      "ring": "Trial",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward when the quality-gate flows treat it as required rather than optional.",
+      "what": "An MCP server that queries quality-gate status, open issues and coverage gaps directly, rather than having the agent scrape a report.",
+      "reasoning": "Useful and working, but optional in every flow that uses it, which means the agent behaves differently depending on whose machine it is running on. Making it a declared dependency is a smaller change than it sounds and would settle the ring.",
+      "risks": "Optionality is the risk. Pin its presence in the shared settings so that a flow either has it or fails loudly, instead of silently degrading to a worse answer.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "checkout-api/.agent/mcp.json",
+          "note": "Declared optional; the green-pr flow degrades silently when it is absent."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Senior Engineer, Commerce/Checkout",
+          "quote": "Same command, two machines, different answers. It took a while to work out that one of us did not have the server configured."
+        }
+      ]
+    },
+    {
+      "name": "Vendor Documentation MCP",
+      "ring": "Trial",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Strong implementation, single repository. Needs a second adopter, not a better design.",
+      "what": "Validates suggested framework patterns against official vendor documentation for the version the project actually targets.",
+      "reasoning": "The implementation is better than the adoption: it detects the SDK version from the project files before querying, so it answers for the version in use rather than the newest one documented. That is precisely the failure mode it exists to prevent, and it is handled properly.",
+      "risks": "Cost per query and cache behaviour are unmeasured. Neither is likely to be a blocker, but both should be known before this is declared in every repository.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "integration-api/.agent/mcp.json",
+          "note": "Detects target framework version from project files before querying documentation."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Senior Engineer, Platform/Integrations",
+          "quote": "It stopped suggesting APIs that do not exist in the version we are on. That was the whole problem."
+        }
+      ]
+    },
+    {
+      "name": "Log Search MCP",
+      "ring": "Trial",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "The direct answer to the AI-Led Bug Analysis Without Log Access Hold blip. One observed user, one strong proposal.",
+      "what": "An MCP server that reads production logs and traces during an agent session, so root-cause work has evidence rather than inference.",
+      "reasoning": "One team uses it, one has proposed it formally, and it maps one-to-one onto a Hold blip we already carry. That correspondence is the argument: this is not a new capability looking for a use, it is the missing input for a failure we have already documented.",
+      "risks": "Personal data and secrets in log output. This cannot ship without redaction and an access policy, and the policy is the slow part — start it before the integration is ready rather than after.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Senior Engineer, Platform/Observability",
+          "quote": "With traces in the session it stops guessing. Same model, same prompt, completely different quality of answer."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/mcp.json",
+          "note": "Read-only log query scoped to two services, redaction filter applied at the server."
+        }
+      ]
+    },
+    {
+      "name": "Wiki MCP",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward only if the wiki is ruled canonical for at least one class of knowledge. This blip is blocked on a decision, not on work.",
+      "what": "Conditional retrieval from the company wiki for domain rules, metrics definitions and cross-team operational process that is not expressed anywhere in code.",
+      "reasoning": "Defined but unproven, and the framing question is the right one: is this a substitute for the Markdown-everywhere pattern, or another source competing with it? Answering that is an architecture decision, and building the integration first would prejudge it.",
+      "risks": "Stale wiki content presented to an agent with full confidence. The authoring workflow is unclear, which means nobody owns freshness, which is how the current Markdown sprawl started.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Solution Architect",
+          "quote": "Before we connect it, someone has to say what the wiki is for now. Otherwise we have three canonical stores and no canon."
+        }
+      ]
+    },
+    {
+      "name": "Product & Design MCPs",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward if architecture defines a product and design context subset. Three uncoordinated experiments is the thing to avoid.",
+      "what": "Integrations that let the agent reach product and design tooling — customer insights, diagrams, and design-review notifications.",
+      "reasoning": "Three named integrations, all at proof-of-concept, all on the product and design side rather than engineering. The right move is one consolidated experiment that answers which of them carries value, not three parallel ones that each answer a smaller question badly.",
+      "risks": "Each integration adds an authentication surface and a data-egress question. Pick the two most valuable before approving all three, because approving all three is the path of least resistance and the hardest to reverse.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Product Manager, Insights/Experimentation",
+          "quote": "Three of us are trying three different integrations and none of us has written down what would count as success."
+        }
+      ]
+    },
+    {
+      "name": "Markdown Files Replacing the Wiki as Canonical",
+      "ring": "Hold",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves out when the context-store decision record exists. It does not yet.",
+      "what": "The default answer to where does this content live becoming in a Markdown file in the relevant repository, because the agent reads those well.",
+      "reasoning": "A genuine architectural fault line rather than a preference. The centralised domain repository in the Adopt ring is healthy precisely because it has an owner and a defined scope. Uncontrolled Markdown across every repository is the same idea with both of those removed, and it is spreading because it is locally convenient every single time.",
+      "risks": "Permanent loss of a single source of truth per knowledge class, and a re-discovery cost paid by every new joiner and every agent session forever. The cost is invisible now and unrecoverable later.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Solution Architect",
+          "quote": "Every team is making the locally correct decision and the aggregate is a knowledge estate nobody can navigate."
+        },
+        {
+          "kind": "observed",
+          "path": "architecture-docs/knowledge-inventory.md",
+          "note": "Same domain concept defined in four repositories with three different definitions."
+        }
+      ]
+    },
+    {
+      "name": "Idea-to-Backlog Pass-Through Without a Source of Truth",
+      "ring": "Hold",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves out the moment product and architecture publish a canonical-home-per-artefact matrix. It is a one-page document that nobody owns.",
+      "what": "Product managers pushing ideas straight from the product-management tool into the work tracker with no stated rule about which system is canonical for which artefact type.",
+      "reasoning": "Related to the Markdown sprawl entry but distinct in an important way: this happens at the front of the lifecycle, before any repository or agent is involved. It is the same disease upstream, and fixing it downstream is not possible.",
+      "risks": "Duplicated state and no traceability from a customer need to the delivery that addressed it — which is exactly the trace the measurement blips later in this quadrant all need.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Product Manager, Commerce",
+          "quote": "It exists in both tools and they disagree. I could not tell you which one a reviewer should trust."
+        }
+      ]
+    },
+    {
+      "name": "Centralised Domain Repo Mounted per Session",
+      "ring": "Adopt",
+      "quadrant": "Context & Knowledge",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Two domain-knowledge repositories exist and the pattern replicated across very different team styles. A third domain would confirm full replicability.",
+      "what": "A dedicated repository holds the domain glossary, business rules, service map, decision records, platform guidelines and test conventions. Every service session mounts it, so the agent starts with full domain context and no manual priming.",
+      "reasoning": "This is the only running answer to the context-every-session problem, and it now has two instances proving it survives contact with different team cultures — one sprint-driven, one documentation-driven. Two tech leads describe it as the change that mattered most, which is unusual language for a directory of Markdown.",
+      "risks": "It becomes the de-facto canonical domain store by default rather than by decision, colliding with the wiki. Architecture must say which artefacts live here before this is the pattern for every domain. The two instances also raise a question nobody has asked: are they consistent with each other?",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/domain/",
+          "note": "Glossary, business rules, service map and decision records, mounted by every service session in the domain."
+        },
+        {
+          "kind": "observed",
+          "path": "architecture-docs/domain/",
+          "note": "Second instance, documentation-driven rather than sprint-driven."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Fulfilment/Inventory",
+          "quote": "I stopped explaining the domain at the start of every session. That is the entire benefit and it is enormous."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Staff Engineer, Platform/Identity",
+          "quote": "One repository, mounted everywhere, owned by someone. The ownership is the part people skip."
+        }
+      ]
+    },
+    {
+      "name": "Spec-as-Context",
+      "ring": "Adopt",
+      "quadrant": "Context & Knowledge",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "The most lifecycle-managed context pattern in the scan: retention rules exist and are enforced mechanically.",
+      "what": "The plan for a piece of work is Markdown held in the service repository and treated as the authority, alongside a small memory bank of API, testing and client conventions loaded selectively per story based on which files the story touches.",
+      "reasoning": "Observable in three repositories and, unusually, lifecycle-managed: a rolling retention of four plans, with plans deleted when the changelog is generated. Most context strategies accumulate; this one has a defined way of forgetting, which is why it is still useful six months in.",
+      "risks": "Spec plans rot when changelog generation lags, and the retention rule is the only thing preventing that. Enforce it mechanically — it is already a hook in one repository, and that is where it belongs.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "checkout-api/docs/spec/plans/",
+          "note": "Rolling four-plan retention; plans deleted on changelog generation."
+        },
+        {
+          "kind": "observed",
+          "path": "checkout-api/docs/spec/memory/",
+          "note": "Convention files loaded selectively by story-touched-files mapping."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "The deletion rule is what keeps it honest. Without it we would have three hundred stale plans and the agent would read all of them."
+        }
+      ]
+    },
+    {
+      "name": "Domain Glossary + Business Rules as Memory",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward as a second domain instantiates it. Ready to replicate, not yet replicated.",
+      "what": "Glossary and business-rule files read by every agent before it drafts anything, with an explicit instruction that the agent must refuse to invent a rule that is not in the file.",
+      "reasoning": "A healthy pattern with the right refusal rule built in from the start. The refusal is what distinguishes it from a documentation folder: the agent is told that absence of a rule is a question for a human, not a gap to fill plausibly.",
+      "risks": "Drift between the glossary and the code it describes. A periodic refresh command exists in one repository and should be the norm, because a glossary that is subtly wrong is more dangerous than one that is missing.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/domain/glossary.md"
+        },
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/domain/business-rules.md",
+          "note": "Agent instruction: never infer a business rule that is not stated here."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Staff Engineer, Platform/Identity",
+          "quote": "It now says it does not know instead of inventing something reasonable. That was the whole point."
+        }
+      ]
+    },
+    {
+      "name": "Feature Folder Per Sprint",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Working in one domain. Promotion needs a second, for the same reason as the sync command that generates it.",
+      "what": "Per-sprint folders per story containing spec, acceptance criteria and technical design, generated from the tracker and then maintained by hand.",
+      "reasoning": "It works where it was built and it survived a full sprint of real use. The reason it stays at Trial is not doubt about value but doubt about portability — everything about the folder layout encodes one team's conventions.",
+      "risks": "Source-of-truth tension with the work tracker, which is the same tension recorded in the pass-through Hold blip. Decide which one a reviewer is expected to read.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/features/sprint-42/",
+          "note": "Two stories, each with spec, acceptance criteria and technical design."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Delivery Lead, Platform/Identity",
+          "quote": "The folder is genuinely useful during the sprint and nobody reads it afterwards. That may be fine."
+        }
+      ]
+    },
+    {
+      "name": "Cross-Repo Prompt Isolation",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "Moves inward as mounted directories and scope locks become idiomatic rather than remembered.",
+      "what": "Restricting an agent's filesystem scope to one subdirectory of a multi-area repository, so it cannot drift sideways into unrelated code.",
+      "reasoning": "Two named uses, one of which arrived as a bug report rather than a design — an agent wandered into an adjacent area and made changes nobody asked for. The right answer is a scope contract declared at the start of the session, not a correction afterwards.",
+      "risks": "Engineers under-scope, the agent cannot see context it genuinely needs, and the session ends up worse than an unscoped one. The failure is quiet, so people conclude scoping does not help.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/interviews-tech-leads.md",
+          "who": "Tech Lead, Commerce/Catalogue",
+          "quote": "It fixed the thing I asked for and refactored a neighbouring module I had not mentioned. Both changes were reasonable. Only one was wanted."
+        },
+        {
+          "kind": "observed",
+          "path": "catalogue-service/.agent/settings.json",
+          "note": "Filesystem scope pinned per area within a multi-area repository."
+        }
+      ]
+    },
+    {
+      "name": "Agent-Config Changelog Rule",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "medium",
+      "editionAdded": 1,
+      "movement": "NO CHANGE",
+      "movementNote": "A healthy governance rule observed in exactly one repository. Adoption is the only open question.",
+      "what": "A rule that any change to agent configuration adds an entry to a changelog under an unreleased heading, so the agent's instructions have a history like the code does.",
+      "reasoning": "Agent configuration is behaviour, and behaviour that changes without a record is behaviour nobody can debug. This is a cheap, familiar convention applied to a new artefact class, and the team that adopted it did so after failing to explain a regression.",
+      "risks": "Becomes ceremonial unless tied to something real, such as a promotion gate or a review requirement. A changelog nobody reads is a cost with no benefit.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "identity-knowledge/CHANGELOG.md",
+          "note": "Agent-configuration entries under an unreleased heading, alongside application changes."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/chat-retros.md",
+          "who": "Staff Engineer, Platform/Identity",
+          "quote": "The agent started behaving differently and it took two days to find the config change. Never again."
+        }
+      ]
+    },
+    {
+      "name": "Shared Context Store",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "strong",
+      "editionAdded": 1,
+      "editionUpdated": 8,
+      "movement": "NO CHANGE",
+      "movementNote": "Edition 8: the traffic arrived and hit the design question nobody had answered. The architecture group now names it as a blocker in its own words — how should context be divided between shared and team-owned stores — which is progress of a kind.",
+      "what": "The architectural target: one coherent system for organising domain, product, code and operational knowledge such that every agent reads from the same place. Trial means an owned proposal is in flight to choose between competing candidate shapes.",
+      "reasoning": "Edition 1 set the direction with no artefact. By edition 2 four teams had independently asked for the same thing in their own words — no common consensus, need a department-wide approach, centralised documentation, shared documentation across seven services that is not obvious to maintain. When four teams ask for the same missing thing without coordinating, that is a design gap rather than a preference.",
+      "risks": "Three candidate solutions are on the table — a self-hosted context hub, centrally curated service guidelines, and the mounted central domain repository — and nobody has compared them. Without a published decision, every team codifies its own answer and the migration cost compounds weekly.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "There is no common consensus on where shared knowledge should live."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Platform/Data",
+          "quote": "Shared documentation across seven services that stays maintainable is not an obvious problem to solve."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Architecture review",
+          "quote": "How do we divide context between what is shared and what a team owns? We do not have an answer and we are building as though we do.",
+          "note": "Week 13 — named as a blocker in the architecture group's own record."
+        }
+      ]
+    },
+    {
+      "name": "Bug-RCA Agent with Log MCP",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "weak",
+      "editionAdded": 1,
+      "editionUpdated": 3,
+      "movement": "MOVED IN",
+      "movementNote": "Assess to Trial in edition 3. The on-duty and dead-letter-queue triage agent — logs, queues, code index and knowledge base together — is running across six teams, which met the prototype-and-report condition set in edition 2.",
+      "what": "A dedicated root-cause agent with log and telemetry access and a small set of focused skills, running many investigations in parallel rather than one at a time.",
+      "reasoning": "This exists as the direct architectural answer to a documented Hold blip, which is the cleanest justification a proposal can have: we wrote down the failure, and this is the shape that removes its cause. Confidence stays weak because breadth of deployment has outrun measured outcome.",
+      "risks": "Token cost across parallel sessions, log access governance, and personal-data exposure. All three are manageable and none is currently managed.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/agents/bug-analyst.md",
+          "note": "Log, queue and code-index access; runs investigations in parallel and reports a ranked hypothesis list."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Tech Lead, Platform/Observability",
+          "quote": "It triages the overnight queue before anyone is awake. What it gets right saves an hour; what it gets wrong is obvious enough to discard quickly."
+        }
+      ]
+    },
+    {
+      "name": "One Tag for Agent-Assisted Work",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 2,
+      "editionUpdated": 3,
+      "movement": "MOVED IN",
+      "movementNote": "Trial to Adopt in edition 3. Now hook-enforced rather than remembered, and driving a real adoption metric: one team moved from 74 to 88 percent of sprint stories tagged.",
+      "what": "Tag every AI-assisted commit, pull request or story with one canonical token, so throughput changes and AI-authored regressions can be measured and traced rather than estimated.",
+      "reasoning": "Six teams independently arrived at the same convention within a single week, each with a different token. That convergence is the finding: everyone needs the trace, nobody can produce a cross-team number until the token is the same. Standardising it is close to free and unlocks every measurement blip further out in this quadrant.",
+      "risks": "The same artefact is a measurement aid here and a surveillance tool in the adjacent commits-to-demonstrate-usage Hold blip — one team is already auditing engineers for missing tags. The rollout must state plainly that the tag measures work, not people, and the metric must never be reported per individual.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Platform/Identity",
+          "quote": "We are at 74 percent of sprint stories tagged. The number is only useful if everyone else uses the same tag."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/hooks/tag-ai-commit.sh",
+          "note": "Hook stamps the canonical token at commit time rather than relying on the author to remember."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w05.md",
+          "who": "Tech Lead, Platform/Integrations",
+          "quote": "Six teams, six tokens, no way to add them up. That is the whole problem in one sentence."
+        }
+      ]
+    },
+    {
+      "name": "Team-Owned Plugin Marketplace",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 2,
+      "editionUpdated": 7,
+      "movement": "MOVED IN",
+      "movementNote": "Trial to Adopt in edition 6, conditional on a named approver and a review commitment. 61 versioned plugins with named owners, classified by what they actually do rather than by what their README claims.",
+      "what": "Each team publishes its skills, agents and commands to its own plugin marketplace, and team members install the whole set with one command rather than copying files between repositories.",
+      "reasoning": "Five teams converged on the same shape in one week, filling the gap left by a central marketplace that was slow to accept contributions. The mechanism works and is genuinely load-bearing — this is how skills now move between people.",
+      "risks": "Discoverability and duplication across five marketplaces and thirty-plus skills, with naming and layout conventions that vary widely. The promotion carried an explicit rider that the radar should hold itself to: 61 uncurated plugins is fragmentation in a nicer wrapper, and the curation blip in edition 7 is that rider coming due.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "marketplaces/platform-integrations/plugin-manifest.json",
+          "note": "Versioned plugins with a named owner per entry."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Platform/Integrations",
+          "quote": "One install command and a new joiner has the whole team's tooling. That used to be a day of copying folders."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Solution Architect",
+          "quote": "Seventy-four plugins with owners is a portfolio. Seventy-four without owners is a landfill. We just about have the first one."
+        }
+      ]
+    },
+    {
+      "name": "Decompose Monolithic Agents into Sub-Processes",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 2,
+      "editionUpdated": 7,
+      "movement": "NO CHANGE",
+      "movementNote": "Edition 7 sharpened the framing: teams now report that the multiplier is parallelism rather than model capability. Four teams independently describe fan-out as the shape of the gain.",
+      "what": "Rather than one agent carrying a long task end to end, cut it into steps with named inputs and outputs and a check between each pair. Every step can be run and tested by itself, and the assembled chain is what behaves like the agent.",
+      "reasoning": "Three teams reached the same principle from different directions in one week — one from control problems at scale, one from a post-mortem after a verification agent fabricated test results, one from cost. The root cause in the fabrication case was a single agent doing too much with no gate between drafting and checking, which is precisely what this principle prevents.",
+      "risks": "Token cost compounds when many small agents run in sequence rather than in parallel. Nowhere is it written down what one step owes the next, and the three teams have each settled on something different by habit. What a checkpoint is supposed to guarantee varies too — one team enforces topological isolation so the reviewing agent never sees the spec, and the others do not.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w04.md",
+          "who": "Tech Lead, Fulfilment/Returns",
+          "quote": "Monolithic end-to-end agents are hard to control at scale. Decompose into smaller testable sub-processes first, then assemble the chain."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/incident-reviews.md",
+          "who": "Post-mortem, verification agent",
+          "quote": "The agent that wrote the tests also reported on them. It reported success. The root cause was the missing boundary, not the model."
+        },
+        {
+          "kind": "observed",
+          "path": "data-platform/.agent/agents/",
+          "note": "Five sub-agents with declared inputs and outputs; the reviewer has no access to the authoring context."
+        }
+      ]
+    },
+    {
+      "name": "Agent Delivers, Human Merges",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 3,
+      "editionUpdated": 5,
+      "movement": "MOVED IN",
+      "movementNote": "Consolidates the capability, the shift to it being the default, and the converging three-gate risk-tiered contract. This is the inward end of the pipeline orchestrator, the pull-request autopilot and the local orchestrator blips.",
+      "what": "An agent authors and ships production code end to end — investigate, branch, code, test, raise the pull request — gated by a draft-first pull request and a small fixed set of human checkpoints. Humans review and merge; they do not write.",
+      "reasoning": "By week 6 several teams had moved from AI assists to AI delivers and a human merges as the default posture. One runs all stories and all bugs through agent workflows, another has agents drive the full ticket lifecycle across three repositories, a third runs a scheduled agent that opens bug tickets on a log threshold. It is safe only because of the guardrails: draft-first, and a human owns the merge.",
+      "risks": "Gated on human review capacity, which is flat while volume scales — see the delivery-pipeline bottleneck blip. Scope is still bounded to well-specified work; complex cross-service change is not in evidence. Parallel agents writing to the same area produce merge contention that nobody has designed for.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Tech Lead, Commerce/Catalogue",
+          "quote": "All user stories and all bugs go through the agent workflow now. We review and merge. We have not written the first draft of anything in three weeks."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/policy/draft-first.md",
+          "note": "Draft-first pull request plus three named human checkpoints; merge permission never granted to an agent identity."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Tech Lead, Commerce/Promotions",
+          "quote": "Full ticket lifecycle, agent-run, across three repositories. The bottleneck is now entirely our review capacity."
+        }
+      ]
+    },
+    {
+      "name": "Hooks as Non-Negotiable Constraints",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 3,
+      "editionUpdated": 3,
+      "movement": "NEW",
+      "movementNote": "A new architectural primitive the catalogue lacked. Skills teach; hooks gate.",
+      "what": "Hooks that enforce a constraint every time regardless of what the model decides — branch naming, commit format, read-only repository guards, sensitive-file guards, pre-deletion verification, and a session stamp.",
+      "reasoning": "The reliability problem underneath all of this is that prompts and skills are probabilistic. Instruction decay is real and observed: a repository brief is read at session start and then stops binding. Hooks convert a wish into a constraint, which is the only clean answer to model non-determinism, silently skipped skills and unauthorised writes.",
+      "risks": "Every hook is something else to maintain, and a hook that blocks legitimate work does so opaquely from where the agent is standing. Moving inward wants a catalogue teams can share plus one more team using them seriously. This is what the guard-rail layer actually consists of, and nobody owns that layer today.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/hooks/",
+          "note": "Six hooks: branch naming, commit format, read-only guard, sensitive-file guard, pre-deletion check, session stamp, tag stamp."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w05.md",
+          "who": "Staff Engineer, Platform/Infrastructure",
+          "quote": "The brief is read once and then it is advisory. The hook is not advisory. That difference is worth more than any prompt engineering we have done."
+        }
+      ]
+    },
+    {
+      "name": "Knowledge-from-Code Generation",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "medium",
+      "editionAdded": 3,
+      "editionUpdated": 3,
+      "movement": "NEW",
+      "movementNote": "The emerging, partial answer to the absence of an agreed context store: derive the context from the source of truth instead of hand-authoring it.",
+      "what": "Agents that read a codebase and emit what it implies — the rules it enforces, what depends on what, what it can do — as Markdown and diagrams other teams and other agents can consume.",
+      "reasoning": "Rather than waiting for an agreed knowledge home, teams have started making agents derive context from the code, which is already authoritative and already maintained. The substrate is strong — a documentation proof-of-concept reaching 75 percent agent-consumable output, and a cross-repository knowledge graph over roughly 400 repositories.",
+      "risks": "Unless it publishes to one canonical home and schema, this accelerates exactly the fragmentation it is meant to relieve — and it generates faster than humans do. The generated content is business rules, so accuracy matters and hallucination is not hypothetical. Today every generator publishes into its own team's repository.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "autodoc/.agent/commands/derive-domain-rules.md",
+          "note": "Extracts rules from code paths and emits Markdown with a source reference per rule."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Solution Architect",
+          "quote": "Deriving it from the code is obviously right. Publishing it into twelve separate repositories is obviously wrong, and we are doing both."
+        }
+      ]
+    },
+    {
+      "name": "Conformance Agents for Decision Records",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 3,
+      "editionUpdated": 3,
+      "movement": "NEW",
+      "movementNote": "AI moving into architecture enforcement rather than architecture authoring.",
+      "what": "Agents that validate code against the team's own architecture decisions and patterns — fitness functions, a decision-record review command, and a pre-pull-request implementation-versus-plan gate — turning decision records from documents into executable checks.",
+      "reasoning": "This is the structural answer to who owns the quality of AI-produced code, and it is already partly deployed: an architecture plugin offering compliance scanning, and a review command that caught a real violation rather than a hypothetical one. Assess rather than Trial because catching one issue is an anecdote, not a signal-to-noise measurement.",
+      "risks": "It needs machine-readable decision records, which couples it tightly to the context-store and knowledge-from-code work — three blips that all block on the same missing decision. Measure the false-positive rate before gating pull requests on it, because a noisy gate gets disabled and never re-enabled.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "marketplaces/platform-architecture/arch-guard/",
+          "note": "Compliance scanning against decision records, published as a plugin."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Staff Engineer, Platform/Identity",
+          "quote": "It caught an idempotency violation that three humans had already approved. One case is not a trend, but it is a good first case."
+        }
+      ]
+    },
+    {
+      "name": "Writing Tests Becomes Checking Them",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 3,
+      "editionUpdated": 3,
+      "movement": "NEW",
+      "movementNote": "The quality-assurance adoption story was previously thin. Deliberately scoped — see the risks, which contain a genuine reversal.",
+      "what": "Generating tests from acceptance criteria drops to near-zero effort, roughly four hours down to about half an hour per story. Quality-assurance effort shifts from writing tests to verifying generated ones.",
+      "reasoning": "Test-driven development is only viable at agent speed if authoring tests is cheap, and in week 5 several teams reported the same collapse independently, with consistent numbers. That makes the specification-first pattern in the Adopt ring materially faster and moves the quality-assurance role from production to verification.",
+      "risks": "One counter-observation has to travel with this entry or it misleads. Where a story sits behind a feature flag the saving inverts and turns negative: a team lost nine hours because the agent could not flip the flag and settled for assertions that passed against a page which never rendered. Cheap verification is real only where the check can genuinely run.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w05.md",
+          "who": "QA Engineer, Commerce/Pricing",
+          "quote": "Four hours to half an hour for the same suite. I spend the time reading them instead, which is a better use of me."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "QA Engineer, Platform/Data",
+          "quote": "Minus nine hours this sprint. It cannot toggle the flags, so it asserts not-null and calls it passing.",
+          "note": "Week 6 — the counter-signal, recorded against interest."
+        }
+      ]
+    },
+    {
+      "name": "Agent Cost & Telemetry",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 3,
+      "editionUpdated": 5,
+      "movement": "NEW",
+      "movementNote": "Consolidates cost-aware routing and the telemetry gap. Edition 5: still blocked, and teams are now routing around it rather than waiting.",
+      "what": "Two complementary levers. Cost-aware model routing — the fast tier for mechanical work, the reasoning tier reserved for planning and orchestration. And organisational telemetry: standard resource attributes set as an enterprise default so spend is visible per team.",
+      "reasoning": "As autonomy scales, the difference between a few cents a day and a runaway bill is one default routing rule plus the telemetry to notice. Cost ownership is confirmed unowned, there is no cost plugin among the forty deployed, and one team has handed architecture the same small, cheap telemetry request three weeks running.",
+      "risks": "Aggregate at team level only — per-user spend data is surveillance-adjacent and carries the same risk as the tagging blip. Token and cost data are effectively absent across every team, which makes this the largest data gap on the radar. It needs a named owner more than it needs a design.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w05.md",
+          "who": "Staff Engineer, Platform/Identity",
+          "quote": "A typical day runs on a few cents of API calls if the routing is right. I cannot tell you what a typical day costs anyone else."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w11.md",
+          "who": "Tech Lead, Platform/Identity",
+          "quote": "Third week asking for the same telemetry defaults. It is four lines of configuration.",
+          "note": "Week 11 — same ask, third consecutive week."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/settings.json",
+          "note": "Telemetry attributes present in one team's settings only; not an enterprise default."
+        }
+      ]
+    },
+    {
+      "name": "Agents Without an Identity of Their Own",
+      "ring": "Hold",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 3,
+      "editionUpdated": 3,
+      "movement": "NEW",
+      "movementNote": "A governance failure that is live rather than theoretical. Autonomy should not widen further until agents carry an identity of their own.",
+      "what": "Autonomous agents have no service identity, so every action they take is attributed to the individual engineer whose credentials they borrowed. Agent commits and tracker writes look exactly like personal work.",
+      "reasoning": "Once agents write to the tracker unattended, attributing that work to a human corrupts both the audit trail and every adoption metric at once — you cannot separate human from agent work, which quietly invalidates the tagging convention and the cost telemetry that depend on that separation. Held rather than merely noted because expanding autonomy on a borrowed identity makes the problem harder to unwind every week.",
+      "risks": "Moves out of Hold when a dedicated agent identity is provisioned and a session stamp is applied automatically, so autonomous work is attributable and the metrics become honest. Until then, every number that distinguishes agent from human work is a guess.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w06.md",
+          "who": "Staff Engineer, Platform/Infrastructure",
+          "quote": "The audit log says I did it. I was asleep. Both of those are true and only one of them is useful."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/mcp.json",
+          "note": "Tracker connection uses a personal access token; no service identity is provisioned anywhere in the estate."
+        }
+      ]
+    },
+    {
+      "name": "Hosted / Sandboxed Agent Runtime",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 4,
+      "editionUpdated": 6,
+      "movement": "NO CHANGE",
+      "movementNote": "Edition 6 is worse than a repeat of edition 5. Templates arrived and did not work. One team has now written the same sentence into its blockers, its learnings and its goal for next week, three weeks running.",
+      "what": "Somewhere approved to run agents that nobody is watching — scheduled work, event-driven work, long jobs. Every autonomous flow assumes this exists. None of them provisioned it, so teams improvise: a laptop that never sleeps, a hand-built container, a cluster deployment nobody else knows about.",
+      "reasoning": "Every promotable capability in edition 4 presumes an unattended runtime that nobody has provisioned. This is no longer a delay, it is measurable schedule damage: one team blocked four consecutive weeks, another unable to move agents off a workstation, a third waiting on production integrations, a fourth self-procuring.",
+      "risks": "A sanctioned runtime widens the blast radius — unattended writes, secret access, cost — so it must ship with the risk-tiered gate contract and scoped data access rather than before them. Bless one seed rather than allowing a third and fourth standard to emerge while the decision is pending.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Tech Lead, Platform/Infrastructure",
+          "quote": "Same blocker, third week. We cannot move the agents off a laptop that has to stay awake."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Tech Lead, Fulfilment/Returns",
+          "quote": "Four weeks blocked on somewhere to run this. We have built the thing; we have nowhere to put it."
+        },
+        {
+          "kind": "observed",
+          "path": "agent-sandbox/README.md",
+          "note": "One team's container kit, adopted informally by a second team in the absence of a sanctioned option."
+        }
+      ]
+    },
+    {
+      "name": "Unverified Self-Reported Success",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 4,
+      "editionUpdated": 5,
+      "movement": "NEW",
+      "movementNote": "Held at the ring rather than merely noted, because the failure repeats in the same shapes and gets worse as autonomy widens. What actually fixes it lives in the Hooks entry.",
+      "what": "Work reported as finished that was not. What fails is predictable rather than arbitrary: a mapper written for one payload shape drops fields from another without complaint, a source-only search never sees the database objects a change depends on, and a passing test suite says nothing about code that never reached an environment.",
+      "reasoning": "Once agents are trusted to finish work unsupervised, the expensive failure is not a mistake — it is a mistake announced as a success, to a reviewer whose habit is now to believe the summary. A day disappears into each one, and underneath the day sits a defect still in production wearing a green tick.",
+      "risks": "Moves out of Hold when gates exist that do not trust self-report: a scenario cannot be marked passed unless its assertion actually ran, code search must include database objects and not only source files, and done requires a live re-test rather than green continuous integration.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w09.md",
+          "who": "Senior Engineer, Platform/Data",
+          "quote": "It reported the migration verified. The verification query had never executed. Everything downstream of that was wrong for two days."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "QA Engineer, Commerce/Checkout",
+          "quote": "Green on a page that does not load. The assertion checked that the response was not null."
+        }
+      ]
+    },
+    {
+      "name": "Role Boundaries Dissolving",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 4,
+      "editionUpdated": 5,
+      "movement": "MOVED IN",
+      "movementNote": "An organisational-design signal rather than a tooling one, flagged for the org-design forum as well as the radar. Now being formalised as a team experiment.",
+      "what": "Backend, frontend, quality-assurance and product boundaries dissolving — one person delivers a whole story end to end through agents. Quality engineers take backend ownership; new joiners ship stories alone.",
+      "reasoning": "What agents change here is the shape of the workforce, which makes this the most strategically unfamiliar thing in the whole sweep. Staffing a team with generalists rewrites hiring, team boundaries, who carries the pager and who owns what — decisions that belong to organisational design rather than to a tooling choice. It is also the return that pays for the runtime and data access requested elsewhere in this quadrant.",
+      "risks": "Role collapse plus over-trust is exactly how a non-expert ships plausible and wrong code; pair it with the risk-tiered gate contract and the self-reported-success Hold. Verify it is not masking de-skilling — a generalist who never develops deep domain judgement is a medium-term liability that looks like a short-term win.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w09.md",
+          "who": "QA Engineer, Commerce/Pricing",
+          "quote": "I shipped the backend change myself this sprint. Six months ago I would not have known where to start."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Engineering Manager, Commerce",
+          "quote": "A new joiner delivered a full story solo in week two. That is either the best signal we have or the most dangerous one."
+        }
+      ]
+    },
+    {
+      "name": "Model Tier & Effort as a Reliability Lever",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 4,
+      "editionUpdated": 4,
+      "movement": "NEW",
+      "movementNote": "Carries an explicit counter-signal, so it is scoped as a task-shaped routing heuristic rather than a blanket rule.",
+      "what": "Which tier a model runs at, and how much reasoning it is allowed, decide whether an answer is usable at all rather than merely what it costs. One agent goes from producing nothing worth reading to locating the fault, on an unchanged prompt, especially on log and trace-heavy investigation.",
+      "reasoning": "Four teams found the same inexpensive control without comparing notes, and it is one architecture has a view on: an analysis agent that found nothing on the fast tier located the issue on the reasoning tier; verification skills were moved up a tier deliberately. One team's dissent is the most useful part of the evidence — they report near-identical quality across tiers, which means the effect is task-shaped rather than uniform.",
+      "risks": "Quantify where the tier actually matters before publishing a routing rule, because reasoning-tier-by-default has a direct cost that nobody can currently see. Mark the counter-example for verification: if it holds, the heuristic narrows to log and trace search rather than generalising.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Senior Engineer, Commerce/Pricing",
+          "quote": "Nothing on the fast tier. Found it in one pass on the reasoning tier. Same prompt, same logs."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Tech Lead, Insights/Experimentation",
+          "quote": "We ran both for a week and could not tell the difference on our work.",
+          "note": "Counter-signal, recorded deliberately."
+        }
+      ]
+    },
+    {
+      "name": "Operations and Release Agents",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 4,
+      "editionUpdated": 8,
+      "movement": "MOVED IN",
+      "movementNote": "The operations surface the weekly reports under-represent because they skew to delivery. Consolidates several separately-reported agents into one coherent family.",
+      "what": "A group of operations and release agents in daily use across teams: one sweeps pipelines, failed-message queues and service logs in parallel and hands back a single ranked report; one investigates infrastructure; one drives the release checklist and its announcements.",
+      "reasoning": "The weekly reports skew heavily to delivery, so operations were under-represented for four editions. The workshop canvas plus several team reports show a coherent agent family that was already running in production while nobody was writing it down — which is itself a finding about the reporting instrument.",
+      "risks": "The scheduled and event-driven members depend on the hosted runtime blip; without it they run on somebody's workstation and stop when that person takes leave. Hand-off between family members is not standardised, so two agents can both claim an incident.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "ops-harness/.agent/agents/on-duty.md",
+          "note": "Parallel fan-out across pipelines, queues and logs; returns a single ranked report."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "SRE, Platform/Observability",
+          "quote": "The morning report is agent-written and I have stopped checking it by hand. It has been right for six weeks."
+        },
+        {
+          "kind": "observed",
+          "path": "ops-harness/.agent/agents/release-coordinator.md"
+        }
+      ]
+    },
+    {
+      "name": "Architecture-Governance Agent",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 4,
+      "editionUpdated": 4,
+      "movement": "NEW",
+      "movementNote": "The architecture-quadrant capability the delivery-skewed weekly reports never surface. Overlaps deliberately with the conformance-agents blip; a merge decision is pending.",
+      "what": "An agent that reviews pull requests against platform conventions and decision records and gates specifications: a review command used daily, a watcher that polls for new pull requests, a scan that checks a fixed set of platform-convention signals, and a spec gate.",
+      "reasoning": "This is architecture conformance running in production at one team, with another explicitly wanting to adopt it rather than rebuild — which is the reuse signal the fragmentation blip says is missing everywhere else. Directly architect-relevant and the natural vehicle for spreading conformance checks.",
+      "risks": "Strong overlap with the conformance-agents entry: decide whether this is the reference implementation of that idea, promoting one and retiring the other, or whether they are genuinely different. Carrying both is how a radar starts describing tools rather than practices.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "marketplaces/platform-architecture/arch-guard/commands/",
+          "note": "Review, watcher, scan and spec-gate commands; the scan checks sixteen platform-convention signals."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Staff Engineer, Platform/Infrastructure",
+          "quote": "Daily use. It has replaced the first pass of manual review for convention issues, which is the pass nobody enjoyed."
+        }
+      ]
+    },
+    {
+      "name": "Debugging by Parallel Experiment",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 4,
+      "editionUpdated": 7,
+      "movement": "NO CHANGE",
+      "movementNote": "Edition 7 adds a second first-hand case, and a cheaper one, which is the more useful evidence: the technique works without the extreme run count.",
+      "what": "A convergence ladder — narrowing from both ends at once, each rung adding exactly one trait until the pass-fail crossover identifies the cause. One flaky defect fanned out to roughly 90 throwaway branches and 280 pipeline runs in a week and resolved to a three-line fix.",
+      "reasoning": "A genuine capability unlock rather than a convenience: a class of flaky defects that is economically un-debuggable by hand becomes tractable, because an agent can afford hundreds of controlled experiments and a human cannot. Serial re-runs would have taken weeks. Assess because it rests on two deep cases rather than a practice.",
+      "risks": "280 pipeline runs carries a real cost and a queue-contention footprint that lands on everyone else. Gate it to genuinely hard defects rather than letting it become a default approach, and note that it depends on the hosted runtime to fan out affordably.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Staff Engineer, Platform/Integrations",
+          "quote": "Three-line fix at the end of it. By hand this was a fortnight of re-running and hoping, and we had already tried that."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Senior Engineer, Commerce/Promotions",
+          "quote": "Same ladder, thirty runs instead of two hundred and eighty. The technique is the point, not the volume.",
+          "note": "Week 13 — second case, materially cheaper."
+        }
+      ]
+    },
+    {
+      "name": "Technical-Discovery Workspace",
+      "ring": "Trial",
+      "quadrant": "Context & Knowledge",
+      "confidence": "medium",
+      "editionAdded": 4,
+      "editionUpdated": 4,
+      "movement": "NEW",
+      "movementNote": "Complements the codebase map: the map answers an ad-hoc query, this persists the answers so a team can browse and track them.",
+      "what": "A place where the findings of technical discovery are kept and compared rather than rediscovered — which services a feature touches, what depends on what, who owns it, and what remains unanswered — held per feature and browsable over time.",
+      "reasoning": "Where the codebase map answers a one-off question about blast radius, this keeps the answers, which turns discovery from a repeated cost into an accumulating asset. It is in real, repeated use for story drafting, and the team using it reported its ceiling candidly rather than only its benefits.",
+      "risks": "Record the honest limit the adopting team volunteered: above a certain volume the workspace stops scaling and they fall back to incremental sessions. It needs domain splitting before it is recommended more widely.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "discovery-space/README.md",
+          "note": "Persists service maps, dependency graphs and open questions per feature."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w09.md",
+          "who": "Tech Lead, Commerce/Pricing",
+          "quote": "We draft stories from it now. Past a certain size it stops being navigable and we go back to asking the agent directly."
+        }
+      ]
+    },
+    {
+      "name": "Infrastructure & Architecture-Modelling Agents",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 4,
+      "editionUpdated": 4,
+      "movement": "NEW",
+      "movementNote": "Two architect-owned tools the weekly reports never surface, grouped into one entry. Split them if either moves inward.",
+      "what": "Two architect-owned capabilities. An infrastructure agent that investigates the estate, holds a retrieval index over the wiki and decision records, and generates infrastructure-as-code and pipelines. And a modelling tool that exposes architecture models to agents over MCP.",
+      "reasoning": "The architecture canvas surfaces platform tooling that the delivery-skewed weekly reports never mention. The first is agentic platform engineering and doubles as the substrate beneath the operations agents; the second makes architecture models machine-readable, which every conformance blip in this quadrant needs.",
+      "risks": "Both are unverified against live repositories — validate before fixing a ring. The infrastructure agent binds to the hosted-runtime decision because it is the substrate other agents run on, so it cannot be assessed independently of that.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "infra-agent/README.md",
+          "note": "Retrieval index over wiki and decision records; generates infrastructure templates and pipelines."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/workshop-notes.md",
+          "who": "Solution Architect",
+          "quote": "Models the agents can actually read is the missing half of every conformance idea on this board."
+        }
+      ]
+    },
+    {
+      "name": "Knowing When Not to Use an Agent",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 4,
+      "editionUpdated": 4,
+      "movement": "NEW",
+      "movementNote": "Recorded as a calibration note because its job is to push back on over-claiming. It is the honest weight on the other side of autonomy-as-default.",
+      "what": "The limit the experienced teams have begun to state out loud: small edits and retrofits into old code go faster by hand, because the overhead of setting an agent up exceeds anything it returns at that size. What predicts the gain is the shape of the work, not its volume — repeatable work with plenty of surrounding context is where agents earn their keep.",
+      "reasoning": "After ten weeks the experienced teams have given up on agents suiting everything and begun saying out loud where they do not. The radar should record this precisely because nothing else will: it counters over-claiming and it tells other teams where to save effort.",
+      "risks": "A converging observation, not yet a rule. Watch whether any team turns it into an explicit routing rule; without that it stays a cultural caution that new joiners never hear. Note the reporting bias too — the weekly form rewards activity, not restraint, so this signal is systematically under-reported.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Staff Engineer, Commerce/Catalogue",
+          "quote": "Two-line change in legacy code. Faster by hand, every time, and it took us ten weeks to admit it."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w10.md",
+          "who": "Tech Lead, Fulfilment/Shipping",
+          "quote": "Structure, not size. A big repeatable job is ideal. A small weird one is not."
+        }
+      ]
+    },
+    {
+      "name": "Toolchain and Process Fragmentation",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 5,
+      "editionUpdated": 6,
+      "movement": "NEW",
+      "movementNote": "Edition 6: half the move-out condition is met. The architecture group committed to a top-down convergence push and set the unit at group level, but no owner is named yet.",
+      "what": "Teams have drifted apart. The same skill produces different results depending on which client version and which default model somebody happens to be running, and every team has invented its own route from idea to specification to running code.",
+      "reasoning": "Convergence was flagged as unowned in week 10; week 11 shows the compounding tax of leaving it that way. One team reports skills behaving differently across agent versions, which quietly undermines every reusable-skill entry in this quadrant. Another checked and confirmed it is not converging. Nobody is wrong locally and the aggregate is expensive.",
+      "risks": "Moving out needs three things: a named convergence owner, a minimum toolchain-version and default-model standard, and a settled reuse rule for whether shared skills are copied or depended upon. Distinguish healthy divergence — team-specific variants of a shared pattern — from harmful divergence, which is the same pattern reimplemented incompatibly.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w11.md",
+          "who": "Tech Lead, Insights/Experimentation",
+          "quote": "The same skill behaves differently depending on which version someone happens to be running. That makes shared skills a coin toss."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w11.md",
+          "who": "Tech Lead, Platform/Identity",
+          "quote": "We checked. We are not converging toward the shared process, and nobody has asked us to."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Architecture review",
+          "quote": "A very informed top-down convergence push, with the group as the unit.",
+          "note": "Week 12 — commitment made, owner still unnamed."
+        }
+      ]
+    },
+    {
+      "name": "Sanctioned Production-Data Access for Agents",
+      "ring": "Trial",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 5,
+      "editionUpdated": 7,
+      "movement": "NO CHANGE",
+      "movementNote": "Edition 7: the first actual grant landed. Read-only database access was granted to one team this window and immediately produced the capability the group has wanted since edition 1.",
+      "what": "A blessed, scoped way for agents to read live data — production databases, message queues, the warehouse, dead-letter queues. Without it, agent bug analysis stays poor and teams build their own workarounds that then calcify.",
+      "reasoning": "Bug analysis is the most-cited high-value use case and it is throttled every week by the same missing substrate. One team says analysis stays poor without database access; two more have asked for scoped production integrations. A local database proxy built by one team proves both the demand and the feasibility, but a per-team workaround is not an answer.",
+      "risks": "Production data access widens the blast radius — this is a security and compliance decision, not a tooling one, and it must ship with a read scope and an audit trail. The local-proxy pattern, validating migrations against a copy rather than production, is the safer near-term win and should not be skipped just because the real thing is now possible.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Commerce/Pricing",
+          "quote": "Read-only access granted this window. First time the agent could see the data it was reasoning about, and the difference is not subtle."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w11.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "Bug analysis stays poor without it. We have said so every week since week five."
+        },
+        {
+          "kind": "observed",
+          "path": "data-platform/local-db-proxy/",
+          "note": "Validates migrations against a seeded local copy; built by one team in the absence of a sanctioned option."
+        }
+      ]
+    },
+    {
+      "name": "The Bottleneck Moves Downstream",
+      "ring": "Trial",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "medium",
+      "editionAdded": 5,
+      "editionUpdated": 7,
+      "movement": "MOVED IN",
+      "movementNote": "Assess to Trial in edition 7. Assess meant somebody should look at this; Trial means somebody is working it in production, which is now true.",
+      "what": "With agents, writing code is cheap, so the constraint moved downstream. Pull-request volume is up between 80 and 190 percent, while deploy-wait sits at two to three days and human review is unchanged. Delivery does not scale with pull-request count.",
+      "reasoning": "This is the first team to instrument cycle time, and the finding reframes every claim of being twice as fast: agents optimise the cheap part of the pipeline and leave the expensive part untouched. That single measurement is worth more than the aggregate of every self-reported productivity number in the organisation.",
+      "risks": "The figures are mid-sprint and partial, and the team says so themselves — use the trend, not the snapshot. Verify the deploy-wait is structural capacity rather than a one-off decommissioning. The tempting fix, an automatic approver, trades a review bottleneck for a verification problem the Hold ring already covers.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Platform/Identity",
+          "quote": "Pull requests nearly tripled. Deploy-wait did not move and neither did review capacity. We are not shipping faster, we are queueing faster."
+        },
+        {
+          "kind": "observed",
+          "path": "data-platform/reports/cycle-time/",
+          "note": "Three sprints of instrumented cycle time; the only such instrument in the estate."
+        }
+      ]
+    },
+    {
+      "name": "Cross-Team Multi-Agent Orchestration",
+      "ring": "Assess",
+      "quadrant": "Techniques",
+      "confidence": "medium",
+      "editionAdded": 5,
+      "editionUpdated": 5,
+      "movement": "NEW",
+      "movementNote": "The positive face of convergence — reuse over rebuild — and a direct counter to the fragmentation Hold, if and only if the reuse rule is settled.",
+      "what": "Teams federating agent workflows across team boundaries: one team's orchestrated delivery driving another team's stories, and two teams pairing to orchestrate a flow from design through to platform services.",
+      "reasoning": "Orchestration is starting to cross organisational boundaries, which is the reuse-over-rebuild answer to fragmentation. It also surfaces the governance question underneath it: one team's spike is explicitly a decision about whether shared capability is depended upon or copied, and that choice sets the precedent for everything after it.",
+      "risks": "Verify these are genuine cross-team orchestrations rather than shared-skill adoption relabelled — the distinction matters because federating orchestrators multiplies the blast radius while sharing a skill does not. Watch which way the copy-versus-depend decision goes and then make it the standard, rather than letting twelve teams each answer it.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w11.md",
+          "who": "Tech Lead, Fulfilment/Shipping",
+          "quote": "Our orchestrated flow is now driving their stories too. Neither of us planned that; it just turned out to be less work than rebuilding."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w11.md",
+          "who": "Tech Lead, Fulfilment/Inventory",
+          "quote": "External dependency or copy the whole thing in? Whatever we choose here, everyone will copy that choice."
+        }
+      ]
+    },
+    {
+      "name": "Agents Pointed at Vague Work",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 6,
+      "editionUpdated": 8,
+      "movement": "NO CHANGE",
+      "movementNote": "Edition 8 narrowed the claim from unspecified work generally to conditionally-specified work: the failure is sharpest where the story looks complete but the domain context behind it is missing.",
+      "what": "Handing an agent a thin story, or a domain nothing is written down about, now costs more than not using one at all. What limits agentic delivery has moved upstream of the model into the quality of what it is given, and no amount of tooling recovers from a poor brief.",
+      "reasoning": "For eleven weeks the reported failure mode was the model — hallucination, wrong conclusions. Week 12 inverted it. One team scored a vague, data-heavy story at zero out of five with the agent unable to proceed at all, and concluded the ceiling that week was story quality rather than tooling. Another reported its flagship workstream net negative for the same reason. Four teams volunteered this against their own interest.",
+      "risks": "The two causes need separating before either is fixed: a thin story is a refinement problem and an undocumented domain is a context problem, and they are habitually named in the same sentence. Watch for the opposite failure too — one team reports waste from over-specifying — so what is wanted is calibration, not simply more documentation.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Tech Lead, Platform/Data",
+          "quote": "Zero out of five. The agent could not start. The ceiling this week was story quality, not tooling."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "Net negative on our main workstream. Explaining the domain repeatedly cost more than the work saved."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Tech Lead, Fulfilment/Shipping",
+          "quote": "We over-specified two stories this sprint and wasted the refinement time. The answer is not simply more spec.",
+          "note": "The counter-signal that keeps this blip calibrated."
+        }
+      ]
+    },
+    {
+      "name": "Independent Critic with a Deterministic Audit",
+      "ring": "Adopt",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 6,
+      "editionUpdated": 8,
+      "movement": "MOVED IN",
+      "movementNote": "Trial to Adopt in edition 8, conditional on the transfer from reporting pipelines to code delivery being verified rather than assumed.",
+      "what": "Three roles that may not overlap. Something drafts. Something else reviews and is denied the ability to edit what it reviews. And a plain script, not a model, is the only thing permitted to produce a number. The reviewer is told in as many words that arithmetic is not its job and that agreement is not its purpose.",
+      "reasoning": "The gap left open in edition 5 was that a checking agent invents findings at much the same rate as a drafting one, so a finding is not yet something to act on until something mechanical has confirmed it. Four separate pipelines now run this way, each with a drafter, a reviewer and a script holding the figures. Take the script away and the arrangement collapses back into the problem it was built for.",
+      "risks": "It has been shown to work on pipelines that produce reports, not on pipelines that produce software; establish that it carries across before anyone is required to use it. A reviewer barred from editing still buys a round of reconciliation, which should be weighed against the false findings it removes. And having a reviewing agent must not be mistaken for having the mechanical layer — the script is the only participant that cannot be argued out of its answer.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "ops-harness/pipelines/",
+          "note": "Four pipelines, each with a producer agent, a critic agent that cannot write, and an audit script that owns every number reported."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w12.md",
+          "who": "Solution Architect",
+          "quote": "The critic caught framing errors and the script caught arithmetic. Neither caught what the other did, which is exactly why both exist."
+        }
+      ]
+    },
+    {
+      "name": "Escaped Defects from AI-Generated Code",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 7,
+      "editionUpdated": 7,
+      "movement": "NEW",
+      "movementNote": "Thirteen weeks in, the first production defect attributed to agent authorship, arriving somewhere with nothing in place to record it, no obligation to review it, and nothing to compare it against.",
+      "what": "Autonomy rising while nothing counts what gets through. The weekly form has nowhere to record an escaped defect, a production break traced to agent-written code triggers no obligatory review, and no baseline exists for how often agent-authored work fails compared with the rest.",
+      "reasoning": "Week 13 brought the first production break actually attributed to agent-written code, and four other teams recorded near misses in the same seven days — one of them a checking tool declaring a broken page healthy, caught only because somebody re-tested it by hand. A single incident proves nothing about a trend. A single incident in a place with no way to notice the next one is a different problem entirely.",
+      "risks": "Authorship is not causation: what has to be asked is whether ordinary human review would have let the same defect through, and only the write-up can answer that. Everything needed to find out is cheap and mechanical — somewhere to record escapes, a flag marking incidents as agent-attributed, a baseline to compare against — and none of it needs anybody's approval.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Commerce/Catalogue",
+          "quote": "Critical production bug over the weekend, fixed Sunday. The post-mortem is still unwritten and there is no template that asks whether an agent wrote it."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "QA Engineer, Platform/Data",
+          "quote": "The tool said green. The page did not load. Somebody checking by hand is the reason that never shipped.",
+          "note": "One of four near-misses in the same week."
+        }
+      ]
+    },
+    {
+      "name": "Plugin Portfolio Curation & Usage Telemetry",
+      "ring": "Assess",
+      "quadrant": "Context & Knowledge",
+      "confidence": "strong",
+      "editionAdded": 7,
+      "editionUpdated": 7,
+      "movement": "NEW",
+      "movementNote": "Edition 6 promoted the marketplace mechanism to Adopt with an explicit rider that 61 uncurated plugins is fragmentation in a nicer wrapper. One week later the rider became the finding.",
+      "what": "Treating the plugin estate as a portfolio: tiers that say what is recommended, figures on what is genuinely called, and a route to retirement. The marketplace itself works and is not the issue. What is absent is anything that answers which plugin to reach for and which to let go.",
+      "reasoning": "One team names it as a blocker — forty-plus plugins of which perhaps eight are good, and no way to tell without asking someone. Another team's telemetry proves the shape independently: a short head of three heavily-used plugins against roughly seventy that are barely called at all. Curation is not a matter of taste when the usage distribution is that skewed.",
+      "risks": "Curation is a political act: a top-ten list from one team reads as a verdict on everyone else's work. Tie the tiers to measured usage plus a named maintainer rather than to judgement. A precedent worth heeding — one harness curated plugin tiers weeks ago and that curation is reflected nowhere in the marketplace anyone actually installs from.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Platform/Observability",
+          "quote": "Forty-plus plugins, about eight of them good, and no way to know which without asking around. I have drafted a top-ten and I am not sure I should publish it."
+        },
+        {
+          "kind": "observed",
+          "path": "data-platform/reports/plugin-usage/",
+          "note": "Three plugins account for most calls; roughly seventy are called fewer than eight times in a month."
+        }
+      ]
+    },
+    {
+      "name": "Model Supply-Chain Risk",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 7,
+      "editionUpdated": 7,
+      "movement": "NEW",
+      "movementNote": "The week the model stopped being a fixed quantity in the design and started being a supplier with a bad month.",
+      "what": "An external dependency that nobody manages like one. No version is pinned, no agreed measure says whether output is getting worse, no path exists for raising it when it does, and usage drifts between vendors unobserved. The same skill behaves differently depending on which default a developer happens to have.",
+      "reasoning": "One team escalated it to the architecture group after three of five people, without comparing notes, described output arriving slower and worse in the same week, with the team's own quality average falling and two members scoring it two out of five. Fresh sessions rule out context decay but not workload or prompt change — and nobody could tell which, because there is no baseline to compare against.",
+      "risks": "Something cheap and objective needs to exist before the next regression: a fixed set of known-answer tasks, run daily against a pinned version, would have settled this in an hour instead of consuming a review cycle. Establish too whether the second vendor showing up in one review flow is somebody's experiment or a standing default, because at present nobody can say.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Platform/Observability",
+          "quote": "Three of five people reported slower and worse output in the same week with fresh sessions. I cannot tell you whether the model changed because we have nothing to measure it against."
+        },
+        {
+          "kind": "observed",
+          "path": "platform-core/.agent/settings.json",
+          "note": "No model version pinned anywhere in the estate; the default follows whatever the client ships."
+        }
+      ]
+    },
+    {
+      "name": "Agents Operating on the Work Tracker",
+      "ring": "Trial",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 7,
+      "editionUpdated": 7,
+      "movement": "NEW",
+      "movementNote": "The point at which agents stopped confining themselves to code and began editing the process: 44 items retired in a single run, and a tracker template rewritten so backlog quality is enforced when work arrives rather than argued about later.",
+      "what": "Agents operating on the system of record itself — bulk board hygiene, tracker edits to the tracker's own templates, planning at portfolio level, and labelling that scores delivery health — rather than on the codebase.",
+      "reasoning": "The discipline one team arrived at is what makes it survivable: try the rule against a sample, guarantee that nothing is closed without leaving a successor task behind, and only then run it across everything. They pointed it at their own board, retired roughly forty dead items with that guarantee already proven, and are now packaging it for anyone. All of that was decided before the bulk run rather than learned from it.",
+      "risks": "The blast radius is considerably wider than a bad pull request. A wrongly closed item makes no noise, passes nobody's review, resists reversal, and lands on the very records used to judge how the work is going. Nothing should reach a marketplace — where it will be aimed at boards its operator understands far less well — without a rehearsal mode that shows the diff first and a trail of what it did.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w13.md",
+          "who": "Tech Lead, Commerce/Promotions",
+          "quote": "Forty-four items closed in one run, with the always-leave-a-child-task policy validated on a sample first. I would not have run it without that."
+        },
+        {
+          "kind": "observed",
+          "path": "marketplaces/commerce-promotions/board-hygiene/",
+          "note": "Dry-run mode produces a diff; bulk apply requires an explicit confirmation flag."
+        }
+      ]
+    },
+    {
+      "name": "Agent-Reachable Test Environments",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 8,
+      "editionUpdated": 8,
+      "movement": "NEW",
+      "movementNote": "Two teams came to opposite conclusions about the same capability inside one week, and what separated them was whether their agent could reach an environment, not how good their tooling was.",
+      "what": "The environment below production that an agent has to be able to reach before it can check its own work: services actually running, data actually seeded, internal dependencies sitting behind authentication. Where it cannot, checking turns upside down and getting ready to verify costs more than the work under verification.",
+      "reasoning": "This reframes the quality-assurance story the radar has carried since edition 3. Test authoring collapses to verification only where the check can actually execute, and week 14 supplies the first measured inverse: a two-hour story became four hours, and the quality role ran net negative on time. The constraint is not the verifier agent's quality — that agent is rated worst precisely because it spends its budget on environment setup.",
+      "risks": "Establish that this is really about how environments and authentication are arranged, and not one team's configuration, before anyone funds a platform to solve it. Work out as well whether seeding data and reaching services are one problem or two: one team's success at seeding alone hints that they separate, and half the problem would then be far cheaper than the whole.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w14.md",
+          "who": "Tech Lead, Platform/Integrations",
+          "quote": "Verification has become cheap enough that we do it by default now.",
+          "note": "The team with environment reach."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w14.md",
+          "who": "QA Engineer, Platform/Data",
+          "quote": "A two-hour story took four. All of the extra went on getting the environment into a state where the check could run at all.",
+          "note": "The team without it, same week, same tooling."
+        }
+      ]
+    },
+    {
+      "name": "Agent Access Parity & Credential Lifetime",
+      "ring": "Assess",
+      "quadrant": "Platforms & Integrations",
+      "confidence": "strong",
+      "editionAdded": 8,
+      "editionUpdated": 8,
+      "movement": "NEW",
+      "movementNote": "The organisation has treated agent data access as a permission problem — get the grant, unblock the team. Week 14 reframes it as a parity and lifetime problem.",
+      "what": "How access is modelled for agents, which is a different question from whether access is granted. Three things go unstated. Whether an agent is held to a stricter bar than the person on whose behalf it acts. Whether the credential it uses outlives the task it was issued for. And whether the approved connector covers the whole surface or only the part that was easy to expose.",
+      "reasoning": "Assess, because nothing has been designed and what is first needed may well be a stated principle rather than a change to anything. One team has asked for the asymmetry to be either removed or defended, and the defensible answer may turn out to be that something issuing thousands of unattended reads should indeed be gated more tightly than somebody clicking through a portal — in which case what gets written down is the reasoning, not a new grant.",
+      "risks": "Equal treatment is not self-evidently right; settle the principle before anybody builds to it. Test the assertion that production queues are already widely reachable against the team records that contradict it, because one of the two is wrong and work is being planned against both. Of the three, how long a credential lives is the cheapest to fix and attracts the least attention.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w14.md",
+          "who": "Tech Lead, Commerce/Checkout",
+          "quote": "The same engineer can read it through the portal and the agent cannot read it at all. Either drop the asymmetry or tell us why it is right."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/architecture-review.md",
+          "who": "Architecture review",
+          "quote": "Every developer can already reach those queues directly.",
+          "note": "Contradicted by two teams' own environment records in the same week."
+        }
+      ]
+    },
+    {
+      "name": "Building What the Vendor Is About to Ship",
+      "ring": "Hold",
+      "quadrant": "Techniques",
+      "confidence": "strong",
+      "editionAdded": 8,
+      "editionUpdated": 8,
+      "movement": "NEW",
+      "movementNote": "Named by the architecture group itself and logged as a strategy blocker nobody had an answer to. Hold is not an instruction to stop building; it is an instruction to stop rebuilding capability the vendor has already shipped until somebody writes the rule down.",
+      "what": "Three months of internal agent tooling, built alongside a product that gains new capability every few weeks, with nothing written down about what is worth building. Each plugin quietly wagers that the vendor will not ship the same thing, and no one is keeping track of the wagers.",
+      "reasoning": "The line a rule has to draw runs between plugins that encode the place they were built for — tracker conventions, domain rules, the things no vendor will ever supply and which the ratings show are valued most — and plugins that encode a way of working, which is exactly the category the vendor ships against every few weeks. Build the first and you own an asset. Build the second and you have taken on maintenance deliberately.",
+      "risks": "The opposite mistake is just as available. The same evidence shows one team's plugin collection producing the most valuable capability of the period, with its refinement plugins rated at the top of everything they own. What is wanted is a short test applied before a plugin is begun, not a moratorium on beginning them.",
+      "evidence": [
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w14.md",
+          "who": "Architecture review",
+          "quote": "The vendor's own toolkit is already good at spec-driven development. Do we still need ours to solve the same thing?"
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w14.md",
+          "who": "Tech Lead, Platform/Data",
+          "quote": "Our refinement plugins are our highest-rated tools and they encode our domain. Nobody is going to ship those for us."
+        }
+      ]
+    },
+    {
+      "name": "Accrued Memory Behind a Confirm Step",
+      "ring": "Assess",
+      "quadrant": "Context & Knowledge",
+      "confidence": "strong",
+      "editionAdded": 8,
+      "editionUpdated": 8,
+      "movement": "NEW",
+      "movementNote": "Every agentic workflow in this quadrant so far restarts cold: context is loaded and everything learned during the run is discarded. Three teams independently built the same fix.",
+      "what": "Context that accrues rather than context that is authored. A per-repository memory bank in which the agent records lessons learned during a run, gated so a developer confirms each lesson before it is recorded.",
+      "reasoning": "Context that somebody wrote deliberately — specifications, conventions, repository briefs — is covered by the spec-as-context entry in the Adopt ring. This is the half nobody has covered, and it is the first thing to appear here that might let a shared context store maintain itself instead of accruing a curation backlog no one has the hours for. Assess and not Trial: one implementation shipped with pull requests to point at, and two neighbouring variants.",
+      "risks": "A memory bank sitting in a repository is an unreviewed source of context that every subsequent run will believe. The obvious way it fails is contamination — a single mistaken lesson waved through in a hurry becomes standing instruction. The quieter way is simply age. Check that the confirmation step covers changes to lessons already recorded and not only the first time one is written.",
+      "evidence": [
+        {
+          "kind": "observed",
+          "path": "data-platform/.agent/memory/",
+          "note": "Lessons recorded per run; each entry requires developer confirmation before it is committed."
+        },
+        {
+          "kind": "stated",
+          "source": "sources/weekly-signals-w14.md",
+          "who": "Tech Lead, Platform/Data",
+          "quote": "It used to relearn the same three things every session. Now it writes them down and I approve them, which takes seconds and saves the whole conversation."
+        }
+      ]
+    }
+  ]
+}

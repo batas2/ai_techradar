@@ -1,0 +1,58 @@
+name: Deploy to GitHub Pages
+
+# Enable Pages with source "GitHub Actions" in repository settings, then push.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'data/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      # A radar that does not validate should never reach the published site.
+      - name: Validate
+        run: go run . validate -strict data/radar.json
+
+      # There is no build step: the viewer becomes the index page and the data
+      # sits beside it at the relative path the viewer fetches.
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/data
+          cp web/index.html _site/index.html
+          cp data/radar.json _site/data/radar.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

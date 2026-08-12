@@ -1,0 +1,14 @@
+# Build output
+/techradar
+/techradar.exe
+/dist/
+
+# Go
+*.test
+*.out
+
+# Editors
+.idea/
+.vscode/
+*.swp
+.DS_Store
