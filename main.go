@@ -1,16 +1,18 @@
 // Command techradar serves, validates and compares a Tech Radar defined by a
-// single JSON file.
+// single JSON file, and exposes it to AI agents over MCP.
 //
 // The radar is data, not code: data/radar.json is the whole radar, and this
-// binary renders it, tells you when it is wrong, and tells you what changed
-// since the last edition.
+// binary renders it, tells you when it is wrong, tells you what changed since
+// the last edition, and answers questions about it mid-task.
 //
 //	techradar serve                  # open http://localhost:8080
-//	techradar validate -strict       # enforce the evidence rules
+//	techradar validate --strict      # enforce the evidence rules
 //	techradar diff old.json new.json # what changed, and does the radar admit it
+//	techradar mcp                    # answer agent queries over stdio
 package main
 
 import (
+	"context"
 	"embed"
 	"flag"
 	"fmt"
@@ -19,11 +21,13 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/bfrackowiak/techradar/internal/diff"
+	"github.com/bfrackowiak/techradar/internal/mcp"
 	"github.com/bfrackowiak/techradar/internal/radar"
 	"github.com/bfrackowiak/techradar/internal/web"
 )
@@ -44,6 +48,7 @@ Usage:
   techradar validate  [-strict] [-quiet] [PATH]
   techradar diff      [-format F] [-o FILE] [-stale N] [-fail-on-problems] OLD NEW
   techradar diff      [-format F] -git REV [PATH]
+  techradar mcp       [-dir PATH]
   techradar init      [-force] [DIR]
   techradar version
 
@@ -55,6 +60,7 @@ Commands:
   diff       Compare two editions and check what changed against what the radar
              claims about itself. -git compares the working file against a
              revision. Formats: text, markdown, html, json.
+  mcp        Serve the radar to an AI agent over MCP on stdin/stdout.
   init       Write a starter radar and viewer into DIR.
 `
 
@@ -72,6 +78,8 @@ func main() {
 		err = cmdValidate(os.Args[2:])
 	case "diff":
 		err = cmdDiff(os.Args[2:], os.Stdout)
+	case "mcp":
+		err = cmdMCP(os.Args[2:])
 	case "init":
 		err = cmdInit(os.Args[2:])
 	case "version", "-v", "--version":
@@ -123,7 +131,7 @@ func cmdServe(args []string) error {
 	}
 
 	srv := &http.Server{
-		Handler:           web.Handler(src),
+		Handler:           web.Handler(src, agentInfo(*dir)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -135,6 +143,25 @@ func cmdServe(args []string) error {
 	fmt.Printf("\n  Edit %s and reload the page. Ctrl-C to stop.\n\n", web.DataPath)
 
 	return srv.Serve(ln)
+}
+
+// agentInfo describes how to attach an agent to this radar. It is nil when the
+// binary's own path cannot be resolved, which hides the panel rather than
+// showing a command that will not run.
+func agentInfo(dir string) *web.AgentInfo {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return nil
+	}
+	return &web.AgentInfo{
+		Command: exe,
+		Args:    []string{"mcp", "-dir", abs},
+		Tools:   mcp.ToolDocs(),
+	}
 }
 
 // ---------------------------------------------------------------- validate
@@ -259,6 +286,41 @@ func loadGit(rev, path string) (*radar.Radar, error) {
 		return nil, fmt.Errorf("%s at %s does not parse: %w", rel, rev, err)
 	}
 	return rad, nil
+}
+
+// ---------------------------------------------------------------- mcp
+
+func cmdMCP(args []string) error {
+	fs := flag.NewFlagSet("mcp", flag.ExitOnError)
+	dir := fs.String("dir", ".", "directory holding data/radar.json")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	path := filepath.Join(*dir, filepath.FromSlash(web.DataPath))
+
+	// Reload per request so an agent sees edits without a restart, and fall
+	// back to the built-in sample so the server is useful before a radar
+	// exists.
+	load := func() (*radar.Radar, error) {
+		if rad, err := radar.Load(path); err == nil {
+			return rad, nil
+		}
+		f, err := embedded.Open(web.DataPath)
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		return radar.Parse(f)
+	}
+	if _, err := load(); err != nil {
+		return fmt.Errorf("no radar to serve: %w", err)
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	return mcp.NewServer(load, version).Serve(ctx, os.Stdin, os.Stdout)
 }
 
 // ---------------------------------------------------------------- init

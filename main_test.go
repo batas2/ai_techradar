@@ -44,6 +44,23 @@ func TestViewerFetchesTheRelativeDataPath(t *testing.T) {
 	}
 }
 
+// The viewer's agent panel is driven by the endpoint the server publishes, and
+// must degrade quietly where that endpoint does not exist.
+func TestViewerConsumesTheAgentEndpoint(t *testing.T) {
+	b, err := embedded.ReadFile("web/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(b)
+
+	if !strings.Contains(html, "agent-info.json") {
+		t.Error("viewer should ask the server how to connect an agent")
+	}
+	if !strings.Contains(html, "agent-btn") {
+		t.Error("viewer should carry the agent panel trigger")
+	}
+}
+
 func TestInitWritesAndRefusesToClobber(t *testing.T) {
 	dir := t.TempDir()
 
@@ -238,5 +255,21 @@ func TestDefaultPath(t *testing.T) {
 	}
 	if got := defaultPath("other.json"); got != "other.json" {
 		t.Errorf("defaultPath should pass an explicit path through, got %q", got)
+	}
+}
+
+func TestAgentInfoDescribesTheMCPCommand(t *testing.T) {
+	info := agentInfo(".")
+	if info == nil {
+		t.Skip("the test binary's path is unresolvable on this platform")
+	}
+	if len(info.Args) < 2 || info.Args[0] != "mcp" {
+		t.Errorf("agent info should invoke the mcp subcommand, got %v", info.Args)
+	}
+	if !filepath.IsAbs(info.Args[2]) {
+		t.Errorf("the directory handed to an agent must be absolute, got %q", info.Args[2])
+	}
+	if len(info.Tools) == 0 {
+		t.Error("agent info should advertise the available tools")
 	}
 }

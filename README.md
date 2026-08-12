@@ -14,6 +14,7 @@ Most radar tools help you draw a picture. The picture is the easy part. The hard
 - `techradar validate -strict` fails the build when a blip in the innermost ring lacks both kinds.
 - `techradar diff` compares two editions and **fails when the radar contradicts what it says about itself** — a blip that moved inward while its `movement` field says `NO CHANGE` is a lie a reader would never catch.
 - Every blip records what would move it inward, so the next edition has somewhere to start.
+- `techradar mcp` puts the whole thing where a coding agent can ask about it mid-task.
 
 The method behind those rules is written up in **[docs/METHOD.md](docs/METHOD.md)** — read that if you want the reasoning rather than the tool. The practice it encodes is written up in **[From Signals to Blips](https://bfrackowiak.pl/blog/from-signals-to-blips/)**: how a weekly sweep turns raw reports into scored candidates, and why the agent running that sweep is never allowed to edit the radar itself.
 
@@ -55,6 +56,7 @@ techradar serve     [-port N] [-dir PATH] [-host H]        Serve the viewer over
 techradar validate  [-strict] [-quiet] [PATH]              Check one radar; non-zero exit on problems
 techradar diff      [-format F] [-o FILE] OLD NEW          Compare two editions
 techradar diff      [-git REV] [-fail-on-problems] [PATH]  …or compare against a git revision
+techradar mcp       [-dir PATH]                            Answer agent queries over stdio
 techradar init      [-force] [DIR]                         Scaffold a starter radar
 techradar version                                          Print the build version
 ```
@@ -104,6 +106,40 @@ It also reports **blips sitting still** — anything unchanged for three edition
 Four output shapes: `-format text` (default), `markdown` for a pull-request body or release note, `html` for a standalone changelog page, and `json` for other tools. `-o FILE` writes to disk.
 
 In CI, `-fail-on-problems` turns all of this into a gate — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml), which runs it on every pull request and posts the changelog to the job summary.
+
+## Connecting an agent
+
+A ring is an instruction. `Adopt` means stop evaluating alternatives and use this — and that instruction only does any work if it reaches the moment a choice is made. Today it reaches a document somebody reads once a quarter.
+
+```bash
+techradar mcp -dir /path/to/radar
+```
+
+That speaks the Model Context Protocol over stdio, exposing four tools:
+
+| Tool | Question it answers |
+|---|---|
+| `radar_position` | What is our position on X, and what does that ring tell me to do? |
+| `radar_search` | What do we have on this topic, filtered by ring or quadrant? |
+| `radar_blip` | The full briefing, including every piece of evidence and its source |
+| `radar_summary` | What is this radar, and how is it distributed? |
+
+The radar is re-read on every call, so an agent sees your edits without a restart. Ambiguous lookups return the candidates rather than guessing — a silently wrong blip is a wrong recommendation delivered with confidence.
+
+While `serve` is running, the viewer shows a **Connect an agent** panel with the client configuration ready to copy. On a static host there is no process to connect to, the endpoint is absent, and the button stays hidden.
+
+## Project layout
+
+```
+main.go              CLI dispatch and flag parsing only
+internal/radar/      the document, parsing, and the validation rules
+internal/diff/       edition comparison, self-contradiction checks, renderers
+internal/mcp/        JSON-RPC 2.0 / MCP server over stdio
+internal/web/        HTTP handlers for the viewer, data and agent panel
+web/index.html       the viewer: one file, no framework, no build step
+data/radar.json      the radar
+schema/              JSON Schema for editor completion
+```
 
 ## The data format
 
@@ -210,18 +246,6 @@ This tool is the executable part of a weekly essay series on software architectu
 | [Multi-Agent Is an Org Chart](https://bfrackowiak.pl/blog/multi-agent-is-an-org-chart/) | Where the sample's orchestration and role-collapse entries come from. |
 | [Nobody Owns the Sum](https://bfrackowiak.pl/blog/nobody-owns-the-sum/) | Why a blip names an owner and an exit condition, or it drifts unowned like the sample's context-fabric entry. |
 | [Adoption Is the Deliverable](https://bfrackowiak.pl/blog/adoption-is-the-deliverable/) | Why the innermost ring is an instruction with a verb rather than a compliment. |
-
-## Project layout
-
-```
-main.go              CLI dispatch and flag parsing only
-internal/radar/      the document, parsing, and the validation rules
-internal/diff/       edition comparison, self-contradiction checks, renderers
-internal/web/        HTTP handlers for the viewer and data
-web/index.html       the viewer: one file, no framework, no build step
-data/radar.json      the radar
-schema/              JSON Schema for editor completion
-```
 
 ## Contributing
 

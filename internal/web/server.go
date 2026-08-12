@@ -6,6 +6,7 @@
 package web
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -13,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/bfrackowiak/techradar/internal/mcp"
 	"github.com/bfrackowiak/techradar/internal/radar"
 )
 
@@ -23,8 +25,17 @@ const DataPath = "data/radar.json"
 
 const viewerPath = "web/index.html"
 
-// Handler routes the viewer, the data and a health check.
-func Handler(src fs.FS) http.Handler {
+// AgentInfo tells the viewer how to connect an agent to this radar. It is
+// published only by a running server: on a static host there is no process to
+// connect to, the endpoint 404s, and the viewer hides the panel.
+type AgentInfo struct {
+	Command string        `json:"command"`
+	Args    []string      `json:"args"`
+	Tools   []mcp.ToolDoc `json:"tools"`
+}
+
+// Handler routes the viewer, the data, a health check and the agent panel.
+func Handler(src fs.FS, agent *AgentInfo) http.Handler {
 	files := http.FileServer(http.FS(src))
 	mux := http.NewServeMux()
 
@@ -51,6 +62,16 @@ func Handler(src fs.FS) http.Handler {
 			return
 		}
 		fmt.Fprintf(w, "ok: %d blips, edition %d\n", len(rad.Blips), rad.Edition)
+	})
+
+	mux.HandleFunc("/agent-info.json", func(w http.ResponseWriter, r *http.Request) {
+		if agent == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		noStore(w)
+		_ = json.NewEncoder(w).Encode(agent)
 	})
 
 	return mux

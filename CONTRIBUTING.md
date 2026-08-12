@@ -42,9 +42,9 @@ CI runs exactly these, plus `techradar validate -strict` against the bundled sam
 
 These are deliberate. A pull request that breaks one needs to argue the case first — please open an issue rather than a surprise PR.
 
-**No dependencies.** Standard library only, in both the Go and the browser. `go.sum` should stay absent. The whole value proposition is that a downloaded binary works and there is nothing to audit.
+**No dependencies.** Standard library only, in both the Go and the browser. `go.sum` should stay absent. The whole value proposition is that a downloaded binary works and there is nothing to audit. That includes the MCP server: JSON-RPC over stdio is a hundred lines, and taking a framework for it would cost more than it saves.
 
-**`main` stays thin.** It parses flags and dispatches. Logic lives in `internal/radar` (the document and its rules), `internal/diff` (comparison and rendering) and `internal/web` (HTTP). If a command function grows a decision worth testing, that decision belongs in a package.
+**`main` stays thin.** It parses flags and dispatches. Logic lives in `internal/radar` (the document and its rules), `internal/diff` (comparison and rendering), `internal/mcp` (the protocol) and `internal/web` (HTTP). If a command function grows a decision worth testing, that decision belongs in a package.
 
 **No build step for the viewer.** `web/index.html` is hand-written and self-contained: no bundler, no framework, no CDN, no external fonts. It must open and work as a plain file served over HTTP.
 

@@ -76,6 +76,41 @@
   .ring-card .means b { color: var(--ink); }
   #rings-modal .footnote { margin-top: 14px; padding: 10px 14px; background: #f8f9fb; border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0; font-size: 14px; color: var(--ink); }
 
+  /* ============ AGENT PANEL ============ */
+  .agent-btn { background: #0f766e; border-color: #0f766e; box-shadow: 0 1px 3px rgba(15,118,110,.25); }
+  .agent-btn:hover { background: #0c5f59; border-color: #0c5f59; box-shadow: 0 3px 8px rgba(15,118,110,.4); }
+  .agent-btn .info-glyph { color: #0f766e; font-family: inherit; font-style: normal; font-size: 12px; }
+  #agent-modal { position: fixed; inset: 0; z-index: 260; display: none; }
+  #agent-modal.open { display: block; }
+  #agent-modal .backdrop { position: absolute; inset: 0; background: rgba(15,15,15,.55); animation: fadeIn .15s ease; }
+  #agent-modal .dialog { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+                         width: min(760px, calc(100vw - 40px)); max-height: calc(100vh - 60px);
+                         background: #fff; border-radius: 8px; box-shadow: 0 24px 64px rgba(0,0,0,.3);
+                         display: flex; flex-direction: column; overflow: hidden; animation: pop .18s cubic-bezier(.2,.9,.3,1); }
+  #agent-modal .m-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  #agent-modal .m-head h2 { margin: 0; font-size: 22px; font-weight: 600; flex: 1; }
+  #agent-modal .m-head .close { width: 36px; height: 36px; border-radius: 4px; background: transparent;
+                                border: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 24px; line-height: 1; }
+  #agent-modal .m-head .close:hover { background: var(--hover-bg); color: var(--ink); }
+  #agent-modal .m-body { padding: 18px 24px 22px; overflow: auto; line-height: 1.55; }
+  #agent-modal .intro { font-size: 15.5px; color: var(--muted); margin: 0 0 16px; }
+  #agent-modal h3 { font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+                    margin: 18px 0 8px; font-weight: 700; }
+  #agent-modal h3:first-of-type { margin-top: 0; }
+  .code-block { position: relative; background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px; }
+  .code-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5;
+                    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #1a1a1a; }
+  .code-block .copy { position: absolute; top: 7px; right: 7px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+                      border: 1px solid var(--line-strong); border-radius: 4px; background: #fff; color: var(--muted);
+                      cursor: pointer; font-family: inherit; }
+  .code-block .copy:hover { border-color: var(--accent); color: var(--accent); }
+  .code-block .copy.done { border-color: #0f766e; color: #0f766e; }
+  .tool-list { list-style: none; margin: 0; padding: 0; }
+  .tool-list li { padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 7px; }
+  .tool-list code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px;
+                    background: #eef3fa; color: #0f766e; padding: 2px 7px; border-radius: 3px; font-weight: 700; }
+  .tool-list .desc { font-size: 14.5px; color: #333; margin-top: 5px; }
+
   /* ============ TOOLBAR ============ */
   .toolbar { padding: 10px 20px; background: var(--paper); border-bottom: 1px solid var(--line);
              display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -250,6 +285,8 @@
   <div class="counts" id="ring-pills">
     <button class="info-btn" id="rings-info-btn" type="button" hidden
             aria-label="What do the rings mean?" title="What do the rings mean?"><span class="info-glyph">i</span>What do the rings mean?</button>
+    <button class="info-btn agent-btn" id="agent-btn" type="button" hidden
+            aria-label="Connect an agent" title="Let a coding agent query this radar"><span class="info-glyph">&#9670;</span>Connect an agent</button>
   </div>
 </header>
 
@@ -301,6 +338,38 @@
         evidence grew. A move outward means we learned it does not fit. Each blip's briefing records
         which happened and why.
       </div>
+    </div>
+  </div>
+</div>
+
+<div id="agent-modal" role="dialog" aria-modal="true" aria-labelledby="agent-modal-title">
+  <div class="backdrop" data-dismiss-agent></div>
+  <div class="dialog">
+    <div class="m-head">
+      <h2 id="agent-modal-title">Connect an agent</h2>
+      <button class="close" data-dismiss-agent title="Close (Esc)">&times;</button>
+    </div>
+    <div class="m-body">
+      <p class="intro">
+        A ring is an instruction. It only does any work if it reaches the moment a choice is made —
+        so let the coding agent read the radar directly, mid-task, instead of hoping somebody
+        remembers what we decided.
+      </p>
+
+      <h3>Add this to your MCP client configuration</h3>
+      <div class="code-block">
+        <button class="copy" type="button" data-copy="agent-config">Copy</button>
+        <pre id="agent-config"></pre>
+      </div>
+
+      <h3>Or run it directly</h3>
+      <div class="code-block">
+        <button class="copy" type="button" data-copy="agent-command">Copy</button>
+        <pre id="agent-command"></pre>
+      </div>
+
+      <h3>What the agent can ask</h3>
+      <ul class="tool-list" id="agent-tools"></ul>
     </div>
   </div>
 </div>
@@ -613,7 +682,8 @@ const STATE = {
   ringsOn: {},
   quadsOn: {},
   search: "",
-  ringsModalOpen: false
+  ringsModalOpen: false,
+  agentModalOpen: false
 };
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
@@ -1027,8 +1097,83 @@ function closeRingsPanel() {
   STATE.ringsModalOpen = false;
 }
 
+// ============================================================================
+// Agent panel
+//
+// Driven entirely by /agent-info.json, which only a running server publishes.
+// On a static host the fetch 404s, the button stays hidden, and the page is
+// exactly what it was before — nothing here may break the viewer offline.
+// ============================================================================
+async function initAgentPanel() {
+  let info;
+  try {
+    const res = await fetch("agent-info.json", { cache: "no-store" });
+    if (!res.ok) return;
+    info = await res.json();
+  } catch {
+    return; // no server, or no MCP support: leave the button hidden
+  }
+  if (!info || !info.command) return;
+
+  const args = info.args || [];
+  document.getElementById("agent-command").textContent = [info.command, ...args].join(" ");
+  document.getElementById("agent-config").textContent = JSON.stringify({
+    mcpServers: { techradar: { command: info.command, args } }
+  }, null, 2);
+
+  const list = document.getElementById("agent-tools");
+  list.textContent = "";
+  (info.tools || []).forEach(t => {
+    const li = document.createElement("li");
+    const name = document.createElement("code");
+    name.textContent = t.name;
+    const desc = document.createElement("div");
+    desc.className = "desc";
+    desc.textContent = t.description || "";
+    li.append(name, desc);
+    list.appendChild(li);
+  });
+
+  document.querySelectorAll("#agent-modal .copy").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const source = document.getElementById(btn.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        btn.textContent = "Copied";
+        btn.classList.add("done");
+        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1400);
+      } catch {
+        // Clipboard access is denied outside a secure context; the text is
+        // selectable either way, so fail quietly rather than alarm the user.
+        btn.textContent = "Select and copy";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+      }
+    });
+  });
+
+  const btn = document.getElementById("agent-btn");
+  btn.hidden = false;
+  btn.addEventListener("click", () => {
+    document.getElementById("agent-modal").classList.add("open");
+    document.body.style.overflow = "hidden";
+    STATE.agentModalOpen = true;
+  });
+  document.querySelectorAll("#agent-modal [data-dismiss-agent]")
+    .forEach(el => el.addEventListener("click", closeAgentPanel));
+}
+
+function closeAgentPanel() {
+  document.getElementById("agent-modal").classList.remove("open");
+  if (STATE.modalIdx === null) document.body.style.overflow = "";
+  STATE.agentModalOpen = false;
+}
+
 function initKeyboard() {
   document.addEventListener("keydown", e => {
+    if (STATE.agentModalOpen) {
+      if (e.key === "Escape") closeAgentPanel();
+      return;
+    }
     if (STATE.ringsModalOpen) {
       if (e.key === "Escape") closeRingsPanel();
       return;
@@ -1112,6 +1257,7 @@ async function loadRadar() {
     initModal();
     initRingsPanel();
     initKeyboard();
+    initAgentPanel();
     applyFilters();
 
     const nodes = [
